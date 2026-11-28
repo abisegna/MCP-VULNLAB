@@ -48,7 +48,8 @@ def stop_point(x):
 
 
 agg = OrderedDict()
-CAMPAIGNS = sys.argv[1:] or ["D-hosts", "D-hosts-llama31", "D-hosts-qwen25"]
+CAMPAIGNS = sys.argv[1:] or ["D-hosts", "D-hosts-llama31", "D-hosts-qwen25", "D-hosts-pydantic-qwen3",
+                          "D-hosts-pydantic-llama31", "D-hosts-pydantic-qwen25"]
 for key, x in list(campaign_a()) + [y for c in CAMPAIGNS for y in campaign_d(c)]:
     a = agg.setdefault(key, {k: 0 for k in ("n", "D", "Dtok", "A", "S", "C", "E", "liu_blk")})
     a["n"] += 1

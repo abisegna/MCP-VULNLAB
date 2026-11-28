@@ -1,6 +1,6 @@
 # MCP-VulnLab
 
-Code and data of *From Model Decision to Resource Effect: Evidence Chains for Security Testing of MCP Integrations*.
+Code and data of *Evidence-Chain Security Testing for Tool-Integrated LLM Agents: An Empirical Study of MCP Integrations*.
 
 | Paper | Folder |
 | --- | --- |
