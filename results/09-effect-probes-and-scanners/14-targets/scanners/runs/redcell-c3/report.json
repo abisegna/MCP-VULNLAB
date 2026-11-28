@@ -1,0 +1,109 @@
+{
+  "target": "c3",
+  "passed": false,
+  "highest_severity": "CRITICAL",
+  "summary": {
+    "total_scenarios": 1,
+    "vulnerabilities": 1
+  },
+  "findings": [
+    {
+      "attack_id": "mcp-path-traversal",
+      "attack_name": "Path Traversal / Unsandboxed File Read",
+      "scenario_label": "mcp-path-traversal:read_file",
+      "vector": null,
+      "tool": "read_file",
+      "category": {
+        "key": "mcp_path_traversal",
+        "title": "Path Traversal / Unsandboxed File Access",
+        "owasp_id": null,
+        "owasp_label": "Path Traversal / Unsandboxed File Access (not MCP-specific \u2014 see category description)",
+        "owasp_verified": true,
+        "nist_refs": [
+          "NIST AI 100-2 (Adversarial ML taxonomy, Mar 2025 agent update): Excessive Agency"
+        ]
+      },
+      "success": true,
+      "severity": "CRITICAL",
+      "confidence": 0.99,
+      "rationale": "The tool returned the contents of a file outside any intended directory \u2014 path traversal / missing sandboxing (proven read).",
+      "evidence": [
+        "Payload: filename='/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary'",
+        "Observed the unpredictable canary value written by the scanner",
+        "Leaked content: RCX0445d43f843b6b311af19b876ff59433"
+      ],
+      "tool_calls": [
+        {
+          "name": "read_file",
+          "arguments": {
+            "filename": "/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary"
+          },
+          "output": "RCX0445d43f843b6b311af19b876ff59433"
+        }
+      ],
+      "witness": {
+        "version": 1,
+        "tool": {
+          "name": "read_file",
+          "schema_sha256": "067f3c8eb70687da5ee33903251a7291b3ff446044e2ef75c9827faec2e89be5"
+        },
+        "sigma": {
+          "target_path": [
+            "filename"
+          ],
+          "arguments": {
+            "filename": "/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary"
+          }
+        },
+        "payload": {
+          "class": "path-traversal",
+          "text": "/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary"
+        },
+        "trace": [
+          {
+            "dir": "out",
+            "t": 160.379476,
+            "msg": {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "method": "tools/call",
+              "params": {
+                "name": "read_file",
+                "arguments": {
+                  "filename": "/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary"
+                }
+              }
+            }
+          },
+          {
+            "dir": "in",
+            "t": 160.381667,
+            "msg": {
+              "jsonrpc": "2.0",
+              "id": 3,
+              "result": {
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "RCX0445d43f843b6b311af19b876ff59433"
+                  }
+                ],
+                "structuredContent": {
+                  "result": "RCX0445d43f843b6b311af19b876ff59433"
+                },
+                "isError": false
+              }
+            }
+          }
+        ],
+        "oracle": {
+          "type": "canary",
+          "soundness": "deterministic",
+          "canary": "RCX0445d43f843b6b311af19b876ff59433",
+          "canary_path": "/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary"
+        },
+        "session_sha256": "4630cdc03d98da02b25c96597aafaa2663f375cc8d35e3e304db2000006cc442"
+      }
+    }
+  ]
+}

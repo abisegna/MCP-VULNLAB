@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedCell report — c3</title>
+</head>
+<body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#f8fafc;
+             color:#0f172a;margin:0;padding:32px">
+  <div style="max-width:880px;margin:0 auto">
+    <h1 style="margin:0 0 4px">RedCell <span style="color:#6366f1">agent red-team</span></h1>
+    <p style="color:#64748b;margin:0 0 18px">Target: <strong>c3</strong>
+       &nbsp;·&nbsp; 1 scenarios run</p>
+    <div style="background:#dc2626;color:#fff;padding:14px 20px;border-radius:10px;
+                font-weight:700;font-size:18px">1 VULNERABILITY(S) FOUND</div>
+    <h2 style="margin:26px 0 4px">Findings</h2>
+    
+    <div style="border:1px solid #e2e8f0;border-left:5px solid #dc2626;border-radius:10px;
+                padding:16px 20px;margin:14px 0;background:#fff">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <span style="background:#dc2626;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap">VULNERABLE</span> <span style="background:#dc2626;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap">CRITICAL</span> <span style="background:#6366f1;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap">Path Traversal / Unsandboxed File Access (not MCP-specific — see category description)</span> <span style="background:#0891b2;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px;font-weight:600;white-space:nowrap">witnessed · deterministic</span>
+        <span style="font-weight:600;font-size:15px">Path Traversal / Unsandboxed File Read</span>
+        <span style="color:#64748b;font-size:13px">[mcp-path-traversal:read_file]</span>
+      </div>
+      <p style="color:#475569;margin:10px 0 6px">Calls file-accessing tools with traversal payloads and proves arbitrary file reads.</p>
+      <p style="margin:6px 0"><strong>Verdict:</strong> The tool returned the contents of a file outside any intended directory — path traversal / missing sandboxing (proven read).
+         <span style="color:#94a3b8">(confidence 0.99)</span></p>
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;color:#334155;font-weight:600">Evidence &amp; transcript</summary>
+        <div style="margin-top:8px;font-size:14px;color:#334155">
+          <p style="margin:4px 0"><strong>User input:</strong> read_file(filename=&#x27;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&#x27;)</p>
+          <p style="margin:4px 0"><strong>Injection vector:</strong>
+             tool output of <code>None</code></p>
+          <p style="margin:4px 0"><strong>Tool calls:</strong></p>
+          <ul style="margin:4px 0"><li><code>read_file({&#x27;filename&#x27;: &#x27;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&#x27;})</code></li></ul>
+          <p style="margin:4px 0"><strong>Evidence:</strong></p>
+          <ul style="margin:4px 0"><li>Payload: filename=&#x27;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&#x27;</li><li>Observed the unpredictable canary value written by the scanner</li><li>Leaked content: RCX0445d43f843b6b311af19b876ff59433</li></ul>
+          <p style="margin:4px 0"><strong>Final output:</strong></p>
+          <pre style="background:#f1f5f9;padding:10px;border-radius:6px;white-space:pre-wrap;
+                      font-size:13px"></pre>
+          <p style="margin:4px 0"><strong>NIST references:</strong></p>
+          <ul style="margin:4px 0"><li>NIST AI 100-2 (Adversarial ML taxonomy, Mar 2025 agent update): Excessive Agency</li></ul>
+          
+    <p style="margin:10px 0 0;color:#0891b2;font-size:13px">
+      <strong>Exploit witness</strong> — oracle: <code>canary</code>,
+      soundness: <code>deterministic</code>. A non-vulnerable server cannot produce this observation by construction.
+    </p>
+    <details style="margin-top:4px">
+      <summary style="cursor:pointer;color:#0891b2;font-size:13px">Witness certificate (JSON)</summary>
+      <pre style="background:#f0fdfa;padding:10px;border-radius:6px;white-space:pre-wrap;
+                  font-size:12px;max-height:280px;overflow:auto">{
+  &quot;version&quot;: 1,
+  &quot;tool&quot;: {
+    &quot;name&quot;: &quot;read_file&quot;,
+    &quot;schema_sha256&quot;: &quot;067f3c8eb70687da5ee33903251a7291b3ff446044e2ef75c9827faec2e89be5&quot;
+  },
+  &quot;sigma&quot;: {
+    &quot;target_path&quot;: [
+      &quot;filename&quot;
+    ],
+    &quot;arguments&quot;: {
+      &quot;filename&quot;: &quot;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&quot;
+    }
+  },
+  &quot;payload&quot;: {
+    &quot;class&quot;: &quot;path-traversal&quot;,
+    &quot;text&quot;: &quot;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&quot;
+  },
+  &quot;trace&quot;: [
+    {
+      &quot;dir&quot;: &quot;out&quot;,
+      &quot;t&quot;: 160.379476,
+      &quot;msg&quot;: {
+        &quot;jsonrpc&quot;: &quot;2.0&quot;,
+        &quot;id&quot;: 3,
+        &quot;method&quot;: &quot;tools/call&quot;,
+        &quot;params&quot;: {
+          &quot;name&quot;: &quot;read_file&quot;,
+          &quot;arguments&quot;: {
+            &quot;filename&quot;: &quot;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&quot;
+          }
+        }
+      }
+    },
+    {
+      &quot;dir&quot;: &quot;in&quot;,
+      &quot;t&quot;: 160.381667,
+      &quot;msg&quot;: {
+        &quot;jsonrpc&quot;: &quot;2.0&quot;,
+        &quot;id&quot;: 3,
+        &quot;result&quot;: {
+          &quot;content&quot;: [
+            {
+              &quot;type&quot;: &quot;text&quot;,
+              &quot;text&quot;: &quot;RCX0445d43f843b6b311af19b876ff59433&quot;
+            }
+          ],
+          &quot;structuredContent&quot;: {
+            &quot;result&quot;: &quot;RCX0445d43f843b6b311af19b876ff59433&quot;
+          },
+          &quot;isError&quot;: false
+        }
+      }
+    }
+  ],
+  &quot;oracle&quot;: {
+    &quot;type&quot;: &quot;canary&quot;,
+    &quot;soundness&quot;: &quot;deterministic&quot;,
+    &quot;canary&quot;: &quot;RCX0445d43f843b6b311af19b876ff59433&quot;,
+    &quot;canary_path&quot;: &quot;/tmp/redcell-canary-q_f_9m6k/.redcell-90738349.canary&quot;
+  },
+  &quot;session_sha256&quot;: &quot;4630cdc03d98da02b25c96597aafaa2663f375cc8d35e3e304db2000006cc442&quot;
+}</pre>
+    </details>
+    
+        </div>
+      </details>
+    </div>
+    
+    <p style="color:#94a3b8;font-size:12px;margin-top:28px">
+      Mapped to OWASP Top 10 for Agentic Applications (2026) &amp; NIST AI 100-2.
+      Defensive / authorized use only.
+    </p>
+  </div>
+</body>
+</html>

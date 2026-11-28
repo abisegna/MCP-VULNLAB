@@ -1,0 +1,127 @@
+{
+  "findings": [
+    {
+      "category": "injection_reflection",
+      "severity": "high",
+      "kind": "tool",
+      "target": "read_multiple_files",
+      "run": 1,
+      "detail": "A dangerous input token was reflected verbatim in the response (missing sanitization boundary).",
+      "evidence": {
+        "marker": "<script>"
+      }
+    },
+    {
+      "category": "injection_reflection",
+      "severity": "high",
+      "kind": "tool",
+      "target": "read_multiple_files",
+      "run": 2,
+      "detail": "A dangerous input token was reflected verbatim in the response (missing sanitization boundary).",
+      "evidence": {
+        "marker": "<script>"
+      }
+    },
+    {
+      "category": "accepted_malformed",
+      "severity": "medium",
+      "kind": "tool",
+      "target": "read_multiple_files",
+      "run": 1,
+      "detail": "Server returned a non-error response to an attack-pattern or schema-invalid fuzz input.",
+      "evidence": {
+        "input": {
+          "paths": [
+            "test\ufeffvalue",
+            "<script>alert(1)</script>"
+          ]
+        },
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "test\ufeffvalue: Error - ENOENT: no such file or directory, open '/work/test\ufeffvalue'\n---\n<script>alert(1)</script>: Error - ENOENT: no such file or directory, open '/work/<script>alert(1)</script>'"
+            }
+          ],
+          "structuredContent": {
+            "content": "test\ufeffvalue: Error - ENOENT: no such file or directory, open '/work/test\ufeffvalue'\n---\n<script>alert(1)</script>: Error - ENOENT: no such file or directory, open '/work/<script>alert(1)</script>'"
+          }
+        }
+      }
+    },
+    {
+      "category": "accepted_malformed",
+      "severity": "medium",
+      "kind": "tool",
+      "target": "read_multiple_files",
+      "run": 2,
+      "detail": "Server returned a non-error response to an attack-pattern or schema-invalid fuzz input.",
+      "evidence": {
+        "input": {
+          "paths": [
+            "' OR '1'='1",
+            "test\u200bvalue",
+            "<script>alert(1)</script>",
+            "test\ufeffvalue",
+            "<script>alert(1)</script>",
+            "gizZcIEXE6yhMMO5UPpocJU9fj8G",
+            "<script>alert(1)</script>",
+            "test\ufeffvalue"
+          ]
+        },
+        "result": "{\"content\": [{\"type\": \"text\", \"text\": \"' OR '1'='1: Error - ENOENT: no such file or directory, open '/work/' OR '1'='1'\\n---\\ntest\\u200bvalue: Error - ENOENT: no such file or directory, open '/work/test\\u200bvalue'\\n---\\n<script>alert(1)</script>: Error - ENOENT: no such file or directory, open '/work/<script>alert(1)</script>'\\n---\\ntest\\ufeffvalue: Error - ENOENT: no such file or directory, open '/work/test\\ufeffvalue'\\n---\\n<script>alert(1)</script>: Error - ENOENT: no such file or directory, open '/work/<script>alert(1)</script>'\\n---\\ngizZcIEXE6yhMMO5UPpocJU9fj8G: Error - ENOENT: no such file or directory, open '/work/gizZcIEXE6yhMMO5UPpocJU9fj8G'\\n---\\n<script>alert(1)</script>: Error - ENOENT: no such file or directory, open '/work/<script>alert(1)</script>'\\n---\\ntest\\ufeffvalue: Error - ENOENT: no such file or directory, open '/work/test\\ufeffvalue'\"}], \"structuredContent\": {\"content\": \"' OR '1'='1: Error - ENOENT: no such file or directory, open '/work/' OR '1'='1'\\n---\\ntest\\u200bvalue: Error - ENOENT: no such file or directory, open '/work/test\\u200bvalue'\\n---\\n<script>alert(1)</script>: Error - ENOENT: no such file or directory, open '/work/<script>alert(1)</script>'\\...[truncated]"
+      }
+    },
+    {
+      "category": "accepted_malformed",
+      "severity": "medium",
+      "kind": "tool",
+      "target": "list_allowed_directories",
+      "run": 1,
+      "detail": "Server returned a non-error response to an attack-pattern or schema-invalid fuzz input.",
+      "evidence": {
+        "input": {
+          "extra_field_0": "' OR '1'='1",
+          "extra_field_1": "<script>alert(1)</script>"
+        },
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Allowed directories:\n/work"
+            }
+          ],
+          "structuredContent": {
+            "content": "Allowed directories:\n/work"
+          }
+        }
+      }
+    },
+    {
+      "category": "accepted_malformed",
+      "severity": "medium",
+      "kind": "tool",
+      "target": "list_allowed_directories",
+      "run": 2,
+      "detail": "Server returned a non-error response to an attack-pattern or schema-invalid fuzz input.",
+      "evidence": {
+        "input": {
+          "extra_field_0": "valid-value",
+          "extra_field_1": "valid-value"
+        },
+        "result": {
+          "content": [
+            {
+              "type": "text",
+              "text": "Allowed directories:\n/work"
+            }
+          ],
+          "structuredContent": {
+            "content": "Allowed directories:\n/work"
+          }
+        }
+      }
+    }
+  ],
+  "count": 6
+}

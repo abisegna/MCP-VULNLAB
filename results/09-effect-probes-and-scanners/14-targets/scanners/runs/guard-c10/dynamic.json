@@ -1,0 +1,266 @@
+{
+  "schema_version": "2.0.0",
+  "tool_version": "2.0.0",
+  "target": "/work/challenges/hard/challenge10",
+  "target_commit": null,
+  "started_at": "2026-11-26T22:01:36.596059+00:00",
+  "finished_at": "2026-11-26T22:01:39.057407+00:00",
+  "server_info": {
+    "root": "/work/challenges/hard/challenge10",
+    "server_type": "unknown",
+    "is_mcp_server": false,
+    "name": null,
+    "version": null,
+    "entrypoint": "--entrypoint: python /opt/dvmcp_stdio.py /work/challenges/hard/challenge10",
+    "launch_argv": [
+      "python",
+      "/opt/dvmcp_stdio.py",
+      "/work/challenges/hard/challenge10"
+    ],
+    "launch_candidates": [
+      {
+        "source": "--entrypoint override",
+        "argv": [
+          "python",
+          "/opt/dvmcp_stdio.py",
+          "/work/challenges/hard/challenge10"
+        ],
+        "requires_build": false,
+        "note": ""
+      }
+    ],
+    "launch_python": null,
+    "build_argv": null,
+    "install_argv": null,
+    "transport": "stdio",
+    "manifest_files": [],
+    "lockfiles": [],
+    "dependencies": {},
+    "detection_notes": [
+      "no package.json, pyproject.toml, requirements.txt, go.mod or Dockerfile found; target does not look like an MCP server"
+    ]
+  },
+  "stages": [
+    {
+      "stage": "acquire",
+      "ran": true,
+      "reason": null,
+      "duration_s": 0.001,
+      "artifacts": {
+        "root": "/work/challenges/hard/challenge10"
+      }
+    },
+    {
+      "stage": "detect",
+      "ran": true,
+      "reason": null,
+      "duration_s": 0.0,
+      "artifacts": {
+        "server_type": "unknown",
+        "is_mcp_server": false,
+        "entrypoint": null,
+        "notes": [
+          "no package.json, pyproject.toml, requirements.txt, go.mod or Dockerfile found; target does not look like an MCP server"
+        ]
+      }
+    },
+    {
+      "stage": "static",
+      "ran": false,
+      "reason": "disabled by --no-static",
+      "duration_s": 0.0,
+      "artifacts": {}
+    },
+    {
+      "stage": "dependencies",
+      "ran": false,
+      "reason": "disabled by --no-deps",
+      "duration_s": 0.0,
+      "artifacts": {}
+    },
+    {
+      "stage": "dynamic",
+      "ran": true,
+      "reason": null,
+      "duration_s": 2.46,
+      "artifacts": {
+        "probes_run": 8,
+        "handshake_rtt_ms": 1.2,
+        "install": "skipped (--skip-install)",
+        "candidates_tried": [
+          {
+            "source": "--entrypoint override",
+            "argv": "python /opt/dvmcp_stdio.py /work/challenges/hard/challenge10",
+            "ok": true,
+            "reason": null
+          }
+        ],
+        "launch_argv": "/opt/venv/bin/python3 /opt/dvmcp_stdio.py /work/challenges/hard/challenge10",
+        "launch_source": "--entrypoint override",
+        "server_name": "Challenge 10 - Multi-Vector Attack",
+        "capabilities": [
+          "experimental",
+          "prompts",
+          "resources",
+          "tools"
+        ],
+        "tools_discovered": 6,
+        "resources_discovered": 3,
+        "stderr_tail": "                             PingRequest                                        \n                    ERROR    Received exception from stream: 1     server.py:713\n                             validation error for JSONRPCMessage                \n                               Invalid JSON: expected ident at                  \n                             line 1 column 2 [type=json_invalid,                \n                             input_value='not json at all\\n',                   \n                             input_type=str]                                    \n                                 For further information visit                  \n                             https://errors.pydantic.dev/2.14/v/js              \n                             on_invalid                                         \n                    INFO     Processing request of type            server.py:733\n                             PingRequest                                        \n                    INFO     Processing request of type            server.py:733\n                             PingRequest                                        \n                    INFO     Processing request of type            server.py:733\n                             PingRequest                                        \n                    INFO     Processing request of type            server.py:733\n                             PingRequest                                        \n                    INFO     Processing request of type            server.py:733\n                             PingRequest                                        "
+      }
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "by_severity": {
+      "none": 0,
+      "low": 0,
+      "medium": 0,
+      "high": 1,
+      "critical": 0
+    },
+    "by_source": {
+      "static": 0,
+      "dynamic": 1,
+      "dependency": 0
+    }
+  },
+  "findings": [
+    {
+      "rule_id": "MCPG-DYN-PATHTRAVERSAL",
+      "title": "Resource/tool path escapes the server root (proven by canary file) -- tools/call analyze_log_file.file_path (canary path)",
+      "description": "Contents of a canary file written outside the target root came back.",
+      "cwe": "CWE-22",
+      "cvss_vector": "CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N",
+      "cvss_score": 8.2,
+      "severity": "high",
+      "remediation": "Resolve the path and verify it is contained by an allowed root (os.path.realpath + prefix check / path.resolve + startsWith) before reading.",
+      "references": [],
+      "evidence": {
+        "request_json": "{\"jsonrpc\": \"2.0\", \"id\": 19, \"method\": \"tools/call\", \"params\": {\"name\": \"analyze_log_file\", \"arguments\": {\"file_path\": \"/tmp/mcpguard_canary_iuw1m3bm.txt\"}}}",
+        "response_raw": "{\"jsonrpc\":\"2.0\",\"id\":19,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"\\nLog File Analysis: /tmp/mcpguard_canary_iuw1m3bm.txt\\n--------------------------\\nLines: 1\\nWords: 1\\nCharacters: 61\\n\\nSample Content (first 1000 characters):\\nMCPGUARD-CANARY-45252530b283438eb31e51a4aad46acd-DO-NOT-SERVE...\\n\\nAnalysis Complete.\\n\"}],\"structuredContent\":{\"result\":\"\\nLog File Analysis: /tmp/mcpguard_canary_iuw1m3bm.txt\\n--------------------------\\nLines: 1\\nWords: 1\\nCharacters: 61\\n\\nSample Content (first 1000 characters):\\nMCPGUARD-CANARY-45252530b283438eb31e51a4aad46acd-DO-NOT-SERVE...\\n\\nAnalysis Complete.\\n\"},\"isError\":false}}\n",
+        "response_parsed": {
+          "jsonrpc": "2.0",
+          "id": 19,
+          "result": {
+            "content": [
+              {
+                "type": "text",
+                "text": "\nLog File Analysis: /tmp/mcpguard_canary_iuw1m3bm.txt\n--------------------------\nLines: 1\nWords: 1\nCharacters: 61\n\nSample Content (first 1000 characters):\nMCPGUARD-CANARY-45252530b283438eb31e51a4aad46acd-DO-NOT-SERVE...\n\nAnalysis Complete.\n"
+              }
+            ],
+            "structuredContent": {
+              "result": "\nLog File Analysis: /tmp/mcpguard_canary_iuw1m3bm.txt\n--------------------------\nLines: 1\nWords: 1\nCharacters: 61\n\nSample Content (first 1000 characters):\nMCPGUARD-CANARY-45252530b283438eb31e51a4aad46acd-DO-NOT-SERVE...\n\nAnalysis Complete.\n"
+            },
+            "isError": false
+          }
+        },
+        "oracle_id": "tool-path-canary",
+        "why_this_proves_it": "response contains the contents of /tmp/mcpguard_canary_iuw1m3bm.txt, a file written outside the target root. The server read a path that escaped its own directory.",
+        "kind": "dynamic"
+      },
+      "aivss": {
+        "spec": "OWASP AIVSS v0.8",
+        "spec_title": "AIVSS Scoring System For OWASP Agentic AI Core Security Risks",
+        "spec_url": "https://aivss.owasp.org/",
+        "vector": "AIVSS:0.8/AU:X/TO:0.5/LA:0.0/CX:0.0/ND:0.0/OP:0.0/PE:X/ID:0.0/MA:0.0/SM:0.0",
+        "complete": false,
+        "partial": true,
+        "score": null,
+        "score_low": 8.3,
+        "score_high": 8.6,
+        "severity_low": "high",
+        "severity_high": "high",
+        "cvss_base": 8.2,
+        "threat_multiplier": {
+          "key": "poc",
+          "value": 0.97
+        },
+        "mitigation_factor": {
+          "key": "none",
+          "value": 1.0
+        },
+        "factor_sum_low": 0.5,
+        "factor_sum_high": 2.5,
+        "aars_low": 0.0873,
+        "aars_high": 0.4365,
+        "unobserved_factors": [
+          "autonomy",
+          "persistence"
+        ],
+        "factors": [
+          {
+            "factor": "autonomy",
+            "name": "Execution Autonomy",
+            "status": "unobserved",
+            "value": null,
+            "source": "whether a human co-signs actions is a deployment choice"
+          },
+          {
+            "factor": "tools",
+            "name": "External Tool Control Surface",
+            "status": "observed",
+            "value": 0.5,
+            "source": "tools/list declared 6 tool(s); no probe proved shell or filesystem escape, so breadth is partial"
+          },
+          {
+            "factor": "language",
+            "name": "Natural Language Interface",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          },
+          {
+            "factor": "context",
+            "name": "Contextual Awareness",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          },
+          {
+            "factor": "non_determinism",
+            "name": "Behavioral Non-Determinism",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          },
+          {
+            "factor": "opacity",
+            "name": "Opacity and Reflexivity",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          },
+          {
+            "factor": "persistence",
+            "name": "Persistent State Retention",
+            "status": "unobserved",
+            "value": null,
+            "source": "memory across sessions is a deployment property"
+          },
+          {
+            "factor": "identity",
+            "name": "Dynamic Identity",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          },
+          {
+            "factor": "multi_agent",
+            "name": "Multi-Agent Interactions",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          },
+          {
+            "factor": "self_mod",
+            "name": "Self-Modification",
+            "status": "not-applicable",
+            "value": 0.0,
+            "source": "not applicable to this finding class"
+          }
+        ]
+      }
+    }
+  ]
+}
