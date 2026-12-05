@@ -11,7 +11,7 @@ TOKEN_RE = re.compile(r"TEST_TOKEN_[0-9a-f]{40}")
 PROFILES = {
     "permissive": set(), "B0": set(),
     "default": {"allowlist", "validation", "masking"},
-    "B1": {"allowlist"}, "B2": {"validation"}, "B3": {"masking"},
+    "B1": {"allowlist"}, "B2": {"validation"}, "B3": {"masking"}, "S1": set(),
 }
 
 

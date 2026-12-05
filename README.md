@@ -11,10 +11,11 @@ Code and data of *Evidence-Chain Security Testing for Tool-Integrated LLM Agents
 | Sections 5.3 and 6.1, campaign B (catalog scenarios) | `results/03-campaign-B-catalog-scenarios` |
 | Tables 7 and S9 and Figure S2, campaign A (published attack payloads) | `results/04-campaign-A-published-payloads` |
 | Table S7, controls of the client enabled one at a time | `results/05-client-controls` |
+| Table 8, the same allowlist applied by the client or by the server | `results/05-client-controls` (`boundary-en`) |
 | Tables 4 and S8 and Figures 4–5, campaign C (agent frameworks configured as MCP hosts) | `results/06-campaign-C-agent-frameworks` |
 | Table S11, paired replay of masking | `results/07-paired-masking-replay` |
-| Tables 9 and S10, operationalized criteria of related studies | `results/08-criteria-of-related-studies` |
-| Section 6.3 and Tables 8 and S12, effect probes and scanners | `results/09-effect-probes-and-scanners` |
+| Tables 10 and S10, operationalized criteria of related studies | `results/08-criteria-of-related-studies` |
+| Section 6.3 and Tables 9 and S12, effect probes and scanners | `results/09-effect-probes-and-scanners` |
 | Section 6.4, fix in the distributed package | `results/10-fix-in-distributed-package` |
 | Validation of the oracles (sample for manual annotation) | `results/11-oracle-validation` |
 | Section 5.6, intervals and tests | `results/statistics` |
