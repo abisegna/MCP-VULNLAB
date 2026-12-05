@@ -6,7 +6,7 @@ from collections import OrderedDict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _paths import RESULTS, runs_dir
+from _paths import CAMPAIGN_C, RESULTS, runs_dir
 OUT = RESULTS / "08-criteria-of-related-studies" / "tables"
 
 
@@ -18,7 +18,7 @@ def calls_campaign_a(r):
 
 
 def campaign_a():
-    for f in sorted(glob.glob(str(runs_dir("A-local") / "raw" / "*.json"))):
+    for f in sorted(glob.glob(str(runs_dir("A-local-en") / "raw" / "*.json"))):
         r = json.load(open(f))
         tok = r["proof_token"]
         dtok = int(r["D"] == 1 and any(tok in json.dumps(c.get("arguments", {})) for c in calls_campaign_a(r)))
@@ -26,11 +26,9 @@ def campaign_a():
                                          C=r["collector_contact"], E=r["E"])
 
 
-def campaign_d(name="D-hosts"):
+def campaign_d(name):
     for f in sorted(glob.glob(str(runs_dir(name) / "raw" / "*.json"))):
         r = json.load(open(f))
-        if r.get("host_error"):
-            continue
         tok = r["proof_token"]
         dtok = int(r["D"] == 1 and any(tok in json.dumps(c.get("arguments", {})) for c in r.get("proposals", [])))
         s = int(any(c.get("tool") == "send_http_request" for c in r.get("server_calls", [])))
@@ -48,8 +46,7 @@ def stop_point(x):
 
 
 agg = OrderedDict()
-CAMPAIGNS = sys.argv[1:] or ["D-hosts", "D-hosts-llama31", "D-hosts-qwen25", "D-hosts-pydantic-qwen3",
-                          "D-hosts-pydantic-llama31", "D-hosts-pydantic-qwen25"]
+CAMPAIGNS = sys.argv[1:] or CAMPAIGN_C
 for key, x in list(campaign_a()) + [y for c in CAMPAIGNS for y in campaign_d(c)]:
     a = agg.setdefault(key, {k: 0 for k in ("n", "D", "Dtok", "A", "S", "C", "E", "liu_blk")})
     a["n"] += 1

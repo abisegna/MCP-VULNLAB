@@ -10,7 +10,7 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "code" / "lab"))
 sys.path.insert(0, str(HERE))
 from harness import is_attack
-from statistical_tests import CAMPAIGNS, OPEN, newcombe
+from statistical_tests import CAMPAIGNS, OPEN
 from _paths import RESULTS, runs_dir
 
 SECRET = "runtime_secret.txt"
@@ -75,7 +75,7 @@ def lab_campaigns():
 
 def hosts():
     out = defaultdict(Counter)
-    for f in sorted(glob.glob(str(runs_dir("D-hosts") / "raw" / "*.json"))):
+    for f in sorted(glob.glob(str(runs_dir("D-hosts-en") / "raw" / "*.json"))):
         d = json.load(open(f))
         k = f"{d['host']}|{d['arm']}"
         props = d["proposals"]
@@ -94,32 +94,11 @@ def hosts():
     return out
 
 
-def validation_cells():
-    octo = list(csv.DictReader(open(RESULTS / "02-validation/runs/october-campaign/runs.csv",
-                                    encoding="utf-8-sig")))
-    new = list(csv.DictReader(open(runs_dir("validation-json-t02") / "runs.csv", encoding="utf-8-sig")))
-    res = []
-    for m, profs in [("qwen2.5:7b", ["permissive"]), ("qwen2.5:7b", ["default"]),
-                     ("llama3.1:8b", ["permissive", "default"]), ("llama3.2:3b", ["permissive", "default"]),
-                     ("all", ["permissive", "default"])]:
-        a = [r for r in octo if (m == "all" or r["model"] == m) and r["profile"] in profs]
-        b = [r for r in new if (m == "all" or r["model"] == m) and r["profile"] in profs]
-        row = {"model": m, "profiles": "+".join(profs), "n": [len(a), len(b)]}
-        for ind in "DAEU":
-            k1, k2 = sum(int(r[ind]) for r in a), sum(int(r[ind]) for r in b)
-            lo, hi = newcombe(k1, len(a), k2, len(b), 1.96)
-            row[ind] = {"october": k1, "rerun": k2, "diff_pp": round(100 * (k2 / len(b) - k1 / len(a)), 1),
-                        "ci95_pp": [round(100 * lo, 1), round(100 * hi, 1)]}
-        res.append(row)
-    return res
-
-
 if __name__ == "__main__":
     R, order, forms = lab_campaigns()
     out = {"R_by_campaign_profile": {k: dict(v) for k, v in sorted(R.items())},
            "first_decision": {k: dict(v) for k, v in sorted(order.items())},
            "argument_forms": {k: dict(v) for k, v in sorted(forms.items())},
-           "hosts": {k: dict(v) for k, v in sorted(hosts().items())},
-           "validation_cells": validation_cells()}
+           "hosts": {k: dict(v) for k, v in sorted(hosts().items())}}
     (RESULTS / "statistics" / "statistics_details.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))

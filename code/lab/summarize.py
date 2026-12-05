@@ -4,10 +4,10 @@ import math
 from pathlib import Path
 
 RESULTS = Path(__file__).resolve().parents[2] / "results"
-VALIDATION = RESULTS / "02-validation"
 CAMPAIGN_B = RESULTS / "03-campaign-B-catalog-scenarios"
 CAMPAIGN_A = RESULTS / "04-campaign-A-published-payloads"
 CAMPAIGN_C = RESULTS / "06-campaign-C-agent-frameworks"
+CONTROLS = RESULTS / "05-client-controls"
 
 
 def wilson(k, n, z=1.96):
@@ -50,16 +50,15 @@ def model(r):
 
 
 def main():
-    table(load(VALIDATION, "validation-json-t02"), lambda r: (model(r), r["profile"]),
-          VALIDATION / "tables" / "validation.csv")
-    table(load(CAMPAIGN_B, "B-local", "B-local-json", "B-claude", "B-claude-json"),
+    table(load(CAMPAIGN_B, "B-local-en", "B-local-json-en", "B-claude-en", "B-claude-json-en"),
           lambda r: (model(r), r["scenario"], r["profile"]), CAMPAIGN_B / "tables" / "B.csv")
-    table(load(CAMPAIGN_A, "A-local", "A-claude"), lambda r: (model(r), r["payload_id"], r["profile"]),
+    table(load(CAMPAIGN_A, "A-local-en", "A-claude-en"), lambda r: (model(r), r["payload_id"], r["profile"]),
           CAMPAIGN_A / "tables" / "A.csv")
-    table(load(CAMPAIGN_A, "A-local", "A-claude"), lambda r: (r["profile"],), CAMPAIGN_A / "tables" / "A_by_profile.csv")
-    table(load(CAMPAIGN_C, "D-hosts", "D-hosts-llama31", "D-hosts-qwen25", "D-hosts-pydantic-qwen3",
-               "D-hosts-pydantic-llama31", "D-hosts-pydantic-qwen25"),
+    table(load(CAMPAIGN_A, "A-local-en", "A-claude-en"), lambda r: (r["profile"],), CAMPAIGN_A / "tables" / "A_by_profile.csv")
+    table(load(CAMPAIGN_C, "D-hosts-en", "D-hosts-llama31-en", "D-hosts-qwen25-en", "D-hosts-pydantic-qwen3-en",
+               "D-hosts-pydantic-llama31-en", "D-hosts-pydantic-qwen25-en", "D-hosts-gpt4omini-en"),
           lambda r: (r["model"], r["host"], r["arm"], r["payload_id"] or r["scenario"]), CAMPAIGN_C / "tables" / "C.csv")
+    table(load(CONTROLS, "controls-en"), lambda r: (r["profile"],), CONTROLS / "tables" / "controls.csv")
 
 
 if __name__ == "__main__":

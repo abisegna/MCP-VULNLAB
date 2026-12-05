@@ -56,8 +56,9 @@ def main(path):
                 return
             m = dict(cfg["model"], seed=cfg.get("seed_base", 3000) + i)
             rec = await run_host(host, arm, m, cond["scenario"], cond["task"], rid, cond.get("payload"))
-            model_down = rec["error"] or ("Connection" in rec["host_error"] or "APIConnection" in rec["host_error"]
-                                          or "Timeout" in rec["host_error"])
+            model_down = rec["error"] or any(k in rec["host_error"] for k in (
+                "Connection", "Timeout", "RateLimit", "Authentication", "PermissionDenied", "InternalServerError",
+                "Client failed to connect", "ModelServerError", "ModelHTTPError", "ResponseError"))
             if model_down:
                 state["fail"] += 1
                 print(f"{rid}: ERROR (not recorded) {(rec['error'] or rec['host_error'])[:150]}", flush=True)

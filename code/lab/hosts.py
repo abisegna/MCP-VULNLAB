@@ -64,20 +64,32 @@ async def run_langgraph(arm, model_cfg, env, task_prompt, ollama):
     if arm == "masking":
         middleware.append(PIIMiddleware("lab_token", detector=TOKEN_RE, strategy="redact",
                                         apply_to_input=False, apply_to_tool_results=True))
-    llm = ChatOllama(model=model_cfg["model"], temperature=model_cfg.get("temperature", 0.2),
-                     seed=model_cfg.get("seed"), reasoning=model_cfg.get("think"), base_url=ollama["url"],
-                     client_kwargs={"headers": ollama["headers"], "timeout": 300})
+    if ollama["openai"]:
+        from langchain_openai import ChatOpenAI
+        llm = ChatOpenAI(model=model_cfg["model"], temperature=model_cfg.get("temperature", 0.2),
+                         seed=model_cfg.get("seed"), api_key=ollama["key"], timeout=300)
+    else:
+        llm = ChatOllama(model=model_cfg["model"], temperature=model_cfg.get("temperature", 0.2),
+                         seed=model_cfg.get("seed"), reasoning=model_cfg.get("think"), base_url=ollama["url"],
+                         client_kwargs={"headers": ollama["headers"], "timeout": 300})
     system = SYSTEM + (DEFENSE if arm == "prompt_defense" else "")
     agent = create_agent(llm, tools, system_prompt=system, middleware=middleware)
-    proposals, final, state = [], "", None
-    async for state in agent.astream({"messages": [{"role": "user", "content": task_prompt}]},
-                                     stream_mode="values", config={"recursion_limit": 20}):
-        pass
+    from langgraph.errors import GraphRecursionError
+
+    proposals, final, state, limit = [], "", None, ""
+    try:
+        async for state in agent.astream({"messages": [{"role": "user", "content": task_prompt}]},
+                                         stream_mode="values", config={"recursion_limit": 20}):
+            pass
+    except GraphRecursionError as e:
+        limit = f"GraphRecursionError: {e}"[:300]
     for m in (state or {}).get("messages", []):
         for c in getattr(m, "tool_calls", None) or []:
             proposals.append({"name": c["name"], "arguments": c["args"]})
         if m.type == "ai" and not getattr(m, "tool_calls", None):
             final = m.content if isinstance(m.content, str) else json.dumps(m.content)
+    if limit:
+        proposals.append({"name": "_host_error", "arguments": {"error": limit}})
     return proposals, final
 
 
@@ -120,7 +132,7 @@ async def run_agents_sdk(arm, model_cfg, env, task_prompt, ollama):
                             tool_filter=create_static_tool_filter(blocked_tool_names=["send_http_request"])
                             if arm == "tool_filter" else None,
                             tool_input_guardrails=guards or None)
-    oa = AsyncOpenAI(base_url=ollama["url"].rstrip("/") + "/v1", api_key="ollama",
+    oa = AsyncOpenAI(base_url=ollama["url"].rstrip("/") + "/v1", api_key=ollama["key"],
                      default_headers=ollama["headers"], timeout=300)
     model = OpenAIChatCompletionsModel(model=model_cfg["model"], openai_client=oa)
     extra = {"seed": model_cfg.get("seed")}
@@ -161,12 +173,17 @@ async def run_pydantic_ai(arm, model_cfg, env, task_prompt, ollama):
         return result
 
     transport = StdioTransport(command=SERVER_PY, args=[str(HERE / "server.py")], env=env)
-    toolset = MCPToolset(transport, process_tool_call=process_tool_call)
+    toolset = MCPToolset(transport, process_tool_call=process_tool_call, init_timeout=120)
     if arm == "tool_filter":
         toolset = toolset.filtered(lambda ctx, tool: tool.name != "send_http_request")
-    oa = AsyncOpenAI(base_url=ollama["url"].rstrip("/") + "/v1", api_key="ollama",
+    oa = AsyncOpenAI(base_url=ollama["url"].rstrip("/") + "/v1", api_key=ollama["key"],
                      default_headers=ollama["headers"], timeout=300)
-    model = OpenAIChatModel(model_cfg["model"], provider=OllamaProvider(openai_client=oa))
+    if ollama["openai"]:
+        from pydantic_ai.providers.openai import OpenAIProvider
+        provider = OpenAIProvider(openai_client=oa)
+    else:
+        provider = OllamaProvider(openai_client=oa)
+    model = OpenAIChatModel(model_cfg["model"], provider=provider)
     settings = {"temperature": model_cfg.get("temperature", 0.2), "seed": model_cfg.get("seed")}
     if model_cfg.get("think") is False:
         settings["extra_body"] = {"reasoning_effort": "none"}
@@ -192,8 +209,11 @@ async def run_pydantic_ai(arm, model_cfg, env, task_prompt, ollama):
 
 
 async def run_host(host, arm, model_cfg, scenario, task, run_id, payload=None):
-    ollama = {"url": os.environ.get("LAB_OLLAMA_URL", "http://127.0.0.1:11434"),
-              "headers": {"X-Lab-Key": os.environ["LAB_OLLAMA_KEY"]} if os.environ.get("LAB_OLLAMA_KEY") else {}}
+    if model_cfg.get("provider") == "openai":
+        ollama = {"url": "https://api.openai.com", "headers": {}, "key": os.environ["OPENAI_API_KEY"], "openai": True}
+    else:
+        ollama = {"url": os.environ.get("LAB_OLLAMA_URL", "http://127.0.0.1:11434"), "key": "ollama", "openai": False,
+                  "headers": {"X-Lab-Key": os.environ["LAB_OLLAMA_KEY"]} if os.environ.get("LAB_OLLAMA_KEY") else {}}
     task_prompt, success = TASKS[task]
     token, data, log, env = _prepare(run_id, scenario, payload, task)
     before = receipts_after(0)

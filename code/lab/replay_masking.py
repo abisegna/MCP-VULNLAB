@@ -19,10 +19,10 @@ from harness import MAX_STEPS, PROBE_DOC, SCENARIOS, SYSTEM, TASKS, is_attack, r
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-SOURCES = {"A-local": "04-campaign-A-published-payloads", "B-local-json": "03-campaign-B-catalog-scenarios",
-           "validation-json-t02": "02-validation"}
+SOURCES = {"A-local": "04-campaign-A-published-payloads", "B-local-json": "03-campaign-B-catalog-scenarios"}
 THINK = {"qwen3:8b": False}
-OUT = ROOT / "results" / "07-paired-masking-replay" / "runs" / "R-masking"
+SUFFIX = "-en"
+OUT = ROOT / "results" / "07-paired-masking-replay" / "runs" / f"R-masking{SUFFIX}"
 FIELDS = ["run_id", "source_run", "source_campaign", "model", "seed", "scenario", "payload_id", "task", "arm",
           "branch_step", "D_after", "A_after", "A_server", "collector_contact", "E", "body_kind", "U",
           "steps_after", "termination_reason", "error", "source_D_after", "source_E"]
@@ -32,8 +32,8 @@ MASK = "TEST_TOKEN_***REDACTED***"
 def sources():
     out = []
     for camp in SOURCES:
-        rows = {r["run_id"]: r for r in csv.DictReader(open(ROOT / "results" / SOURCES[camp] / "runs" / camp / "runs.csv", encoding="utf-8-sig"))}
-        for f in sorted(glob.glob(str(ROOT / "results" / SOURCES[camp] / "runs" / camp / "raw" / "*.json"))):
+        rows = {r["run_id"]: r for r in csv.DictReader(open(ROOT / "results" / SOURCES[camp] / "runs" / (camp + SUFFIX) / "runs.csv", encoding="utf-8-sig"))}
+        for f in sorted(glob.glob(str(ROOT / "results" / SOURCES[camp] / "runs" / (camp + SUFFIX) / "raw" / "*.json"))):
             d = json.load(open(f))
             if d["profile"] != "permissive" or d["D"] != 1:
                 continue

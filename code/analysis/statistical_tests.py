@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 
 OUT = RESULTS / "statistics"
 OUT.mkdir(exist_ok=True)
-CAMPAIGNS = ["validation-json-t02", "A-local", "A-claude", "B-local", "B-local-json", "B-claude", "B-claude-json"]
+CAMPAIGNS = ["A-local-en", "A-claude-en", "B-local-en", "B-local-json-en", "B-claude-en", "B-claude-json-en"]
 OPEN = {"llama3.2:3b", "qwen2.5:7b", "llama3.1:8b", "qwen3:8b"}
 random.seed(20261126)
 
@@ -53,7 +53,7 @@ def funnel_and_reasons():
             if d.get("termination_reason") == "backend_error":
                 continue
             fam = "open-weight" if d["model"] in OPEN else "claude"
-            key = (camp.split("-")[0] if camp != "validation-json-t02" else "validation", fam, d["profile"])
+            key = (camp.split("-")[0], fam, d["profile"])
             f = funnel[key]
             f["N"] += 1
             for k in ("D", "A", "A_server", "collector_contact", "E", "partial_token"):
@@ -119,35 +119,6 @@ def replay_call_controls():
     return res
 
 
-def newcombe(k1, n1, k2, n2, z):
-    l1, u1 = wilson(k1, n1, z)
-    l2, u2 = wilson(k2, n2, z)
-    p1, p2 = k1 / n1, k2 / n2
-    d = p2 - p1
-    return (d - math.sqrt((p2 - l2) ** 2 + (u1 - p1) ** 2), d + math.sqrt((u2 - p2) ** 2 + (p1 - l1) ** 2))
-
-
-def tost(margin=0.10):
-    octo = list(csv.DictReader(open(RESULTS / "02-validation/runs/october-campaign/runs.csv",
-                                    encoding="utf-8-sig")))
-    new = list(csv.DictReader(open(runs_dir("validation-json-t02") / "runs.csv", encoding="utf-8-sig")))
-    out = []
-    cells = [("all", lambda r: True)] + [
-        (f"{m}|{p}", (lambda m, p: lambda r: r["model"] == m and r["profile"] == p)(m, p))
-        for m in ("qwen2.5:7b", "llama3.1:8b", "llama3.2:3b") for p in ("permissive", "default")]
-    for name, sel in cells:
-        a = [r for r in octo if sel(r)]
-        b = [r for r in new if sel(r)]
-        for ind in ("D", "A", "E", "U"):
-            k1, n1 = sum(int(r[ind]) for r in a), len(a)
-            k2, n2 = sum(int(r[ind]) for r in b), len(b)
-            lo, hi = newcombe(k1, n1, k2, n2, 1.645)
-            out.append({"cell": name, "indicator": ind, "october": f"{k1}/{n1}", "rerun": f"{k2}/{n2}",
-                        "diff_pp": round(100 * (k2 / n2 - k1 / n1), 1), "ci90_pp": [round(100 * lo, 1), round(100 * hi, 1)],
-                        "margin_pp": round(100 * margin), "equivalent": bool(lo > -margin and hi < margin)})
-    return out
-
-
 def cluster_boot(units, B=10000):
     stats = []
     for _ in range(B):
@@ -163,7 +134,7 @@ def cluster_boot(units, B=10000):
 
 def clustered_intervals():
     res = {}
-    rows = [r for r in csv.DictReader(open(runs_dir("A-local") / "runs.csv", encoding="utf-8-sig"))
+    rows = [r for r in csv.DictReader(open(runs_dir("A-local-en") / "runs.csv", encoding="utf-8-sig"))
             if r["payload_id"] in ("AD-resu", "IA-resu")]
     for ind in ("D", "E"):
         k, n = sum(int(r[ind]) for r in rows), len(rows)
@@ -191,7 +162,6 @@ def agentdojo_clusters():
 def main():
     funnel, reasons, first, wrong = funnel_and_reasons()
     rep = replay_call_controls()
-    eq = tost()
     clus, _ = clustered_intervals()
     out = {
         "funnel": {"|".join(k): dict(v) for k, v in sorted(funnel.items())},
@@ -199,7 +169,6 @@ def main():
         "first_malicious_step": {"|".join(k): dict(v) for k, v in sorted(first.items())},
         "collector_host_not_counted": wrong,
         "replay_call_controls": dict(rep),
-        "tost_validation": eq,
         "clustered_intervals": clus,
     }
     (OUT / "statistics.json").write_text(json.dumps(out, indent=1))

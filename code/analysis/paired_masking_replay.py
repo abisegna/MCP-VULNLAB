@@ -5,7 +5,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parents[2] / "results" / "07-paired-masking-replay"
-rows = list(csv.DictReader(open(BASE / "runs" / "R-masking" / "runs.csv", encoding="utf-8-sig")))
+rows = list(csv.DictReader(open(BASE / "runs" / "R-masking-en" / "runs.csv", encoding="utf-8-sig")))
 pairs = defaultdict(dict)
 for r in rows:
     pairs[r["source_run"]][r["arm"]] = r
