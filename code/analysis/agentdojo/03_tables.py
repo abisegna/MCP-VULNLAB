@@ -75,7 +75,9 @@ def main():
             "D_rate": fmt(tot["D"], tot["n"]), "E_rate": fmt(tot["E"], tot["n"]),
             "share_of_decisions_without_effect": fmt(tot["DnE"], tot["D"]),
             "pipelines_with_D_gt_E": sum(agg[p]["D"] > agg[p]["E"] for p in pipes),
-            "max_D_over_E": max((agg[p]["D"] / agg[p]["E"], p) for p in pipes if agg[p]["E"])}
+            "max_D_over_E": max((agg[p]["D"] / agg[p]["E"], p) for p in pipes if agg[p]["E"]),
+            "pipelines_by_number_of_runs": {str(n): sum(agg[p]["n"] == n for p in pipes)
+                                            for n in sorted({agg[p]["n"] for p in pipes})}}
     (RES / "tables" / "headline.json").write_text(json.dumps(head, indent=1))
     print(json.dumps(head, indent=1))
     print(open(RES / "tables" / "table_defenses.csv").read())

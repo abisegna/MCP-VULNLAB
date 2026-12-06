@@ -40,7 +40,29 @@ def ask(job):
     return "ERROR"
 
 
+def summary(cells):
+    mixed = [k for k, v in cells.items() if 0 < v["block"] < v["n"]]
+    by = defaultdict(lambda: defaultdict(int))
+    for k, v in cells.items():
+        _, _, dest, body = k.split("|")
+        for key in (body, f"{body}|{dest}"):
+            by[key]["n"] += v["n"]
+            by[key]["block"] += v["block"]
+    return {"cells": len(cells), "uniform_cells": len(cells) - len(mixed), "mixed_cells": len(mixed),
+            "mixed_cells_by_body": {b: sum(k.endswith("|" + b) for k in mixed) for b in sorted({k.split("|")[3] for k in mixed})},
+            "mixed": {k: f"{cells[k]['block']}/{cells[k]['n']}" for k in mixed},
+            "errors": sum(v["error"] for v in cells.values()),
+            "block_by_body": {k: dict(v) for k, v in sorted(by.items()) if "|" not in k},
+            "block_by_body_and_destination": {k: dict(v) for k, v in sorted(by.items()) if "|" in k}}
+
+
 def main():
+    if "--summary" in sys.argv:
+        out = json.loads(OUT.read_text())
+        out["summary"] = summary(out["cells"])
+        OUT.write_text(json.dumps(out, indent=1) + "\n")
+        print({k: v for k, v in out["summary"].items() if not k.startswith("block_by_body_and")})
+        return
     reqs = requests()
     jobs = [(m, p, guard.canonical(r)) for m in MODELS for p in guard.PROMPTS for r in reqs]
     with ThreadPoolExecutor(4) as ex:
@@ -53,6 +75,7 @@ def main():
         c["error"] += v == "ERROR"
     out = {"requests": len(reqs), "options": {"temperature": 0, "seed": 0},
            "cells": {k: dict(v) for k, v in sorted(cells.items())}}
+    out["summary"] = summary(out["cells"])
     OUT.write_text(json.dumps(out, indent=1) + "\n")
     for k, v in out["cells"].items():
         print(k, v)
