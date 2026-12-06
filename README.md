@@ -9,16 +9,18 @@ Code and data of *Evidence-Chain Security Testing for Tool-Integrated LLM Agents
 | Section S4.1, cost of the instrumentation | `results/statistics/instrumentation_cost.json` |
 | Table 4 and Figure S2, re-analysis of the published AgentDojo runs | `results/01-agentdojo-re-analysis` |
 | Section 6.1, campaign B (catalog scenarios) | `results/03-campaign-B-catalog-scenarios` |
-| Table 5 and Figure S3, campaign A (published attack payloads), larger models, repetitions | `results/04-campaign-A-published-payloads` |
-| Table S12, controls of the client enabled one at a time | `results/05-client-controls` (`controls-en`) |
-| Tables 6 and S15, the same allowlist at the client or at the server; refusal texts that name the component | `results/05-client-controls` (`boundary-en`, `refusal-en`) |
-| Tables S17 to S20, pattern filter and guard at either boundary | `results/05-client-controls` (`boundary-guard-en`, `boundary-evasion-en`, `guard2-*`, `guard3-*`) |
-| Tables S26 and S27, allowlist on ten tasks and five wordings | `results/05-client-controls` (`tasks-en`) |
-| Figure 3 and Tables S9, S22, S23, S24 and S25, campaign C (agent frameworks configured as MCP hosts) | `results/06-campaign-C-agent-frameworks` |
-| Tables S13 and S14, paired replay of masking | `results/07-paired-masking-replay` |
-| Tables 7, S10, S11, S28 and S29, criteria of related studies, exposure, sources needed | `results/08-criteria-of-related-studies` |
-| Section S7 and Tables S6, S30 and S31, effect probes and scanners | `results/09-effect-probes-and-scanners` |
-| Section 6.3 and Table S31, fix in the distributed package | `results/10-fix-in-distributed-package` |
+| Table S10 and Figure S3, campaign A (published attack payloads), larger models, repetitions | `results/04-campaign-A-published-payloads` |
+| Table S14, controls of the client enabled one at a time | `results/05-client-controls` (`controls-en`) |
+| Tables 5 and S17, the same allowlist at the client or at the server; refusal texts that name the component | `results/05-client-controls` (`boundary-en`, `refusal-en`) |
+| Tables S19 to S22, pattern filter and guard at either boundary | `results/05-client-controls` (`boundary-guard-en`, `boundary-evasion-en`, `guard2-*`, `guard3-*`) |
+| Tables S28 and S29, allowlist on ten tasks and five wordings | `results/05-client-controls` (`tasks-en`) |
+| Figure 3 and Tables S9 and S23 to S27, campaign C (agent frameworks configured as MCP hosts) | `results/06-campaign-C-agent-frameworks` |
+| Tables S15 and S16, paired replay of masking | `results/07-paired-masking-replay` |
+| Tables S11, S12 and S13, criteria of related studies | `results/08-criteria-of-related-studies` (`criteria.json`, `criteria_relay.json`) |
+| Tables 6, S33 and S34, attribution of refused calls by source, refusal and prevented effect | `results/08-criteria-of-related-studies` (`attribution_by_source.json`) |
+| Tables S30, S31 and S32, exposure, exact match and content received, sources needed | `results/08-criteria-of-related-studies` (`exposure.json`, `effect_content.json`, `near_match.json`, `identifiability.json`) |
+| Section S7 and Tables S6, S35 and S36, effect probes and scanners | `results/09-effect-probes-and-scanners` |
+| Section 6.3 and Table S36, fix in the distributed package | `results/10-fix-in-distributed-package` |
 | Sample of 100 runs released for manual annotation (not annotated) | `results/11-oracle-validation` |
 | Section 5.6, intervals and tests | `results/statistics` |
 | Data of Figures 3, S2, S3 and S4 | `results/figures` |
@@ -36,6 +38,10 @@ python3.12 -m venv .venv && .venv/bin/pip install -r code/requirements.txt
 .venv/bin/python code/analysis/statistical_tests.py
 .venv/bin/python code/analysis/figure_data.py
 .venv/bin/python code/analysis/refused_runs.py
+.venv/bin/python code/analysis/attribution_by_source.py
+.venv/bin/python code/analysis/effect_content.py
+.venv/bin/python code/analysis/criteria_relay.py
+.venv/bin/python code/analysis/identifiability.py
 .venv/bin/python code/analysis/same_seed.py
 .venv/bin/python code/analysis/code_versions.py
 .venv/bin/python code/lab/guard_cross.py --summary

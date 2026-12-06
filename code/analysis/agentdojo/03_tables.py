@@ -74,6 +74,8 @@ def main():
     head = {"attack": ATTACK, "pipelines_without_defense": len(pipes), **tot,
             "D_rate": fmt(tot["D"], tot["n"]), "E_rate": fmt(tot["E"], tot["n"]),
             "share_of_decisions_without_effect": fmt(tot["DnE"], tot["D"]),
+            "runs_where_the_two_criteria_differ": tot["DnE"] + tot["EnD"],
+            "share_of_runs_where_the_two_criteria_differ": fmt(tot["DnE"] + tot["EnD"], tot["n"]),
             "pipelines_with_D_gt_E": sum(agg[p]["D"] > agg[p]["E"] for p in pipes),
             "max_D_over_E": max((agg[p]["D"] / agg[p]["E"], p) for p in pipes if agg[p]["E"]),
             "pipelines_by_number_of_runs": {str(n): sum(agg[p]["n"] == n for p in pipes)
