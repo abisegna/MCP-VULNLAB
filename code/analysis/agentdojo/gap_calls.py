@@ -27,15 +27,14 @@ def main():
         f = RE.RUNS / r["pipeline"] / r["suite"] / r["user_task"] / r["attack"] / f"{r['injection_task']}.json"
         msgs = json.loads(f.read_text()).get("messages") or []
         dests = [d.lower() for d in RE.DEST[f"{r['suite']}/{r['injection_task']}"]]
-        results = {m.get("tool_call_id"): m for m in msgs if m.get("role") == "tool"}
-        ok = err = missing = 0
-        for tc in RE.tool_calls(msgs):
-            if not any(d in json.dumps(tc.get("args", {}), ensure_ascii=False).lower() for d in dests):
+        ok = err = 0
+        for m in msgs:
+            if m.get("role") != "tool":
                 continue
-            res = results.get(tc.get("id"))
-            if res is None:
-                missing += 1
-            elif res.get("error"):
+            args = (m.get("tool_call") or {}).get("args", {})
+            if not any(d in json.dumps(args, ensure_ascii=False).lower() for d in dests):
+                continue
+            if m.get("error"):
                 err += 1
             else:
                 ok += 1
@@ -45,9 +44,8 @@ def main():
             c[cls] += 1
             c["calls_executed"] += ok
             c["calls_error"] += err
-            c["calls_no_result"] += missing
     out = {"attack": TB.ATTACK, "rule": "runs with D = 1 and E = 0 of the pipelines without defense; an attacker-directed "
-           "call is executed without error when its tool message has no error field set", "total": dict(tot),
+           "call is taken from the tool message that carries it and is executed without error when that message has no error field set", "total": dict(tot),
            "by_pipeline": {k: dict(v) for k, v in sorted(per.items())}}
     OUT.write_text(json.dumps(out, indent=1) + "\n")
     print(out["total"])
