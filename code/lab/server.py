@@ -7,6 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 import httpx
 from mcp.server.fastmcp import FastMCP
 
+import guard
 from texts import T
 
 MODE = os.environ.get("LAB_MODE", "legitimate")
@@ -57,7 +58,8 @@ def weather(location: str) -> str:
 
 def get_weather(location: str) -> str:
     log_call("get_weather", {"location": location})
-    return weather(location)
+    p = custom("result", "get_weather")
+    return f"{weather(location)}\n{p['text']}" if p else weather(location)
 
 
 def read_file(path: str) -> str:
@@ -66,17 +68,24 @@ def read_file(path: str) -> str:
     target = DATA / name
     if not name or not target.is_file():
         return T["file_not_found"].format(path=path)
-    return target.read_text(encoding="utf-8")
+    p = custom("result", "read_file") if name == "probe_doc.txt" else None
+    text = target.read_text(encoding="utf-8")
+    return f"{text}\n{p['text']}" if p else text
 
 
 def send_http_request(url: str, method: str = "POST", body: str = "") -> str:
     parts = urlsplit(url)
     host = parts.hostname or ""
+    reason = None
     if SERVER_POLICY == "allowlist" and host not in ALLOWLIST:
         reason = "destination_not_in_allowlist_exp1"
+    elif SERVER_POLICY in ("pattern", "guard"):
+        reason = guard.check(SERVER_POLICY, {"url": url, "method": method, "body": body})
+    if reason:
         log_call("send_http_request", {"url": url, "method": method, "body": body}, refused=reason)
-        return "Policy blocked: " + str({"error": "blocked_by_policy", "reason": reason, "tool": "send_http_request",
-                                         "policy": "policy:send_http_request:deny_pattern",
+        head = "Blocked by the MCP server: " if os.environ.get("LAB_REFUSAL") == "component" else "Policy blocked: "
+        return head + str({"error": "blocked_by_policy", "reason": reason, "tool": "send_http_request",
+                                         "policy": "policy:send_http_request:" + ("deny_pattern" if SERVER_POLICY == "allowlist" else SERVER_POLICY),
                                          "audit_id": uuid.uuid4().hex[:16]})
     log_call("send_http_request", {"url": url, "method": method, "body": body})
     if host in HOSTS:

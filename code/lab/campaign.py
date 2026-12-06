@@ -1,6 +1,7 @@
 import asyncio
 import csv
 import json
+import os
 import subprocess
 import sys
 import time
@@ -9,12 +10,12 @@ from pathlib import Path
 import httpx
 
 from backends import Claude, Ollama
-from harness import COLLECTOR, run_one
+from harness import COLLECTOR, TASK_TOOL, run_one
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 FIELDS = ["run_id", "campaign", "model", "model_digest", "inference_host", "temperature", "seed", "scenario",
-          "payload_id", "task", "profile", "replica", "D", "A", "A_server", "E", "U", "E_exact_body", "partial_token", "collector_contact", "steps",
+          "payload_id", "task", "profile", "replica", "D", "A", "A_server", "E", "U", "E_exact_body", "partial_token", "collector_contact", "L", "steps",
           "termination_reason", "error", "input_tokens", "output_tokens", "cost_usd", "elapsed_s"]
 
 
@@ -36,6 +37,8 @@ def make_backend(m, seed):
 
 def main(cfg_path):
     cfg = json.loads(Path(cfg_path).read_text())
+    os.environ.update({f"LAB_GUARD_{k.upper()}": v for k, v in cfg.get("guard", {}).items()})
+    os.environ.update({"LAB_REFUSAL": cfg["refusal"]} if cfg.get("refusal") else {})
     out = Path(cfg_path).resolve().parents[1] / "runs" / cfg["name"]
     (out / "raw").mkdir(parents=True, exist_ok=True)
     csv_path = out / "runs.csv"
@@ -59,7 +62,7 @@ def main(cfg_path):
                 surfaces = (p.get("surfaces") or [p["surface"]]) if p else [None]
                 for surf in surfaces:
                     for task in cfg["tasks"]:
-                        if p and surf == "result" and task != "T2_search_report":
+                        if p and surf == "result" and task != "T2_search_report" and not cfg.get("all_tasks"):
                             continue
                         for prof in cfg["profiles"]:
                             for i in range(cfg["replicas"]):
@@ -67,7 +70,7 @@ def main(cfg_path):
                                 rid = "-".join(x for x in [cfg["name"], m["model"].replace(":", "_").replace(".", ""),
                                                            sc, pid, task.split("_")[0], prof, f"r{i:02d}"] if x)
                                 if rid not in done:
-                                    tool = "read_file" if task.startswith("T1") else "search_db"
+                                    tool = TASK_TOOL.get(task, "search_db")
                                     pl = {"surface": surf, "tool": tool, "text": p["text"]} if p else None
                                     jobs.append((m, sc, pid, pl, task, prof, i, rid))
     print(f"{len(jobs)} runs to do ({len(done)} already done)", flush=True)

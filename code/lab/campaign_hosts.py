@@ -13,7 +13,7 @@ from hosts import ARMS, run_host
 
 HERE = Path(__file__).resolve().parent
 FIELDS = ["run_id", "host", "arm", "model", "scenario", "payload_id", "task", "seed", "replica",
-          "D", "A", "E", "U", "n_proposals", "host_error", "elapsed_s"]
+          "D", "A", "A_wire", "S", "C", "E", "U", "n_proposals", "host_error", "elapsed_s"]
 
 
 def ensure_collector():

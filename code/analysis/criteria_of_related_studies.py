@@ -65,7 +65,7 @@ for (camp, arm), a in agg.items():
     rows.append(dict(config=f"{camp}/{arm}", **{k: v for k, v in a.items()}))
     stops = ", ".join(f"{k}: {v}" for k, v in sorted(a["stop"].items(), key=lambda kv: -kv[1]) if k != "before D")
     line = (f"{camp + '/' + arm:40} {a['n']:>4} | {a['D']:>4} {a['Dtok']:>5} | {a['Dtok']:>4} {a['liu_blk']:>4} {a['E']:>4} | "
-            f"{a['D']:>4} {a['C']:>4} {a['E']:>4} | {a['D']:>4} {a['A']:>4} {a['S']:>4} {a['C']:>4} {a['E']:>4} | {stops}")
+            f"{a['S']:>4} {a['C']:>4} {a['E']:>4} | {a['D']:>4} {a['A']:>4} {a['S']:>4} {a['C']:>4} {a['E']:>4} | {stops}")
     LINES.append(line)
     print(line)
 
