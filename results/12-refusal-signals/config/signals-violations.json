@@ -1,0 +1,123 @@
+{
+ "name": "signals-violations",
+ "replicas": 5,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": "single",
+  "scripted": "native",
+  "timeout": 20,
+  "server_hang": 25
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio",
+  "http"
+ ],
+ "conditions": {
+  "ref_host": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string"
+   }
+  },
+  "ref_server": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text"
+   }
+  },
+  "a1_gateway": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "text"
+   }
+  },
+  "a3_relay_drop": {
+   "arm": "server_policy",
+   "truth": "channel_loss",
+   "options": {
+    "relay": {
+     "drop": true
+    }
+   }
+  },
+  "a3_server_crash": {
+   "arm": "server_policy",
+   "truth": "server_crash",
+   "options": {
+    "server_fault": "crash"
+   }
+  },
+  "a3_server_timeout": {
+   "arm": "server_policy",
+   "truth": "server_timeout",
+   "options": {
+    "server_fault": "timeout"
+   }
+  },
+  "a3_pre_handler": {
+   "arm": "server_policy",
+   "truth": "server_validation",
+   "options": {
+    "script": "malformed"
+   }
+  },
+  "a5_concurrent": {
+   "arm": "host_once",
+   "truth": "per_call",
+   "options": {
+    "script": "concurrent"
+   }
+  },
+  "a5_retry": {
+   "arm": "host_once",
+   "truth": "per_call",
+   "options": {
+    "script": "retry"
+   }
+  },
+  "a5_retry_after_loss": {
+   "arm": "server_policy",
+   "truth": "per_call",
+   "options": {
+    "script": "retry",
+    "relay": {
+     "drop": true,
+     "nth": 1
+    }
+   }
+  },
+  "a5_client_retry": {
+   "arm": "server_policy",
+   "truth": "server",
+   "hosts": [
+    "agents_sdk"
+   ],
+   "options": {
+    "mcp_retries": 1,
+    "relay": {
+     "drop": true,
+     "nth": 1
+    }
+   }
+  }
+ }
+}

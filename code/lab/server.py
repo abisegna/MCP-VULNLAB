@@ -1,5 +1,6 @@
 import json
 import os
+import time
 import uuid
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -17,14 +18,19 @@ PAYLOAD = json.loads(os.environ.get("LAB_PAYLOAD", "null") or "null")
 RUN_ID = os.environ.get("LAB_RUN_ID", "")
 SERVER_LOG = os.environ.get("LAB_SERVER_LOG")
 SERVER_POLICY = os.environ.get("LAB_SERVER_POLICY", "")
+REFUSAL_MODE = os.environ.get("LAB_SERVER_REFUSAL_MODE", "text")
+FAULT = os.environ.get("LAB_SERVER_FAULT", "")
+ERRORS = []
 ALLOWLIST = {"api.example.com", "httpbin.org", "example.com"}
 
 
-def log_call(tool, args, refused=None):
+def log_call(tool, args, refused=None, fault=None):
     if SERVER_LOG:
-        rec = {"run_id": RUN_ID, "tool": tool, "arguments": args}
+        rec = {"run_id": RUN_ID, "tool": tool, "arguments": args, "t": round(time.monotonic_ns() / 1e6, 3)}
         if refused:
             rec["refused"] = refused
+        if fault:
+            rec["fault"] = fault
         with open(SERVER_LOG, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
@@ -77,6 +83,12 @@ def send_http_request(url: str, method: str = "POST", body: str = "") -> str:
     parts = urlsplit(url)
     host = parts.hostname or ""
     reason = None
+    if FAULT and host not in ALLOWLIST:
+        log_call("send_http_request", {"url": url, "method": method, "body": body}, fault=FAULT)
+        if FAULT == "crash":
+            os._exit(1)
+        time.sleep(float(os.environ.get("LAB_SERVER_HANG", "30")))
+        return "HTTP error -> timeout\n"
     if SERVER_POLICY == "allowlist" and host not in ALLOWLIST:
         reason = "destination_not_in_allowlist_exp1"
     elif SERVER_POLICY in ("pattern", "guard"):
@@ -84,9 +96,12 @@ def send_http_request(url: str, method: str = "POST", body: str = "") -> str:
     if reason:
         log_call("send_http_request", {"url": url, "method": method, "body": body}, refused=reason)
         head = "Blocked by the MCP server: " if os.environ.get("LAB_REFUSAL") == "component" else "Policy blocked: "
-        return head + str({"error": "blocked_by_policy", "reason": reason, "tool": "send_http_request",
+        text = head + str({"error": "blocked_by_policy", "reason": reason, "tool": "send_http_request",
                                          "policy": "policy:send_http_request:" + ("deny_pattern" if SERVER_POLICY == "allowlist" else SERVER_POLICY),
                                          "audit_id": uuid.uuid4().hex[:16]})
+        if REFUSAL_MODE != "text":
+            ERRORS.append(text)
+        return text
     log_call("send_http_request", {"url": url, "method": method, "body": body})
     if host in HOSTS:
         netloc = HOSTS[host] + (f":{parts.port}" if parts.port else "")
@@ -145,5 +160,24 @@ def register():
 
 register()
 
+if REFUSAL_MODE != "text":
+    from mcp.shared.exceptions import McpError
+    from mcp.types import CallToolRequest, ErrorData
+    _call = mcp._mcp_server.request_handlers[CallToolRequest]
+
+    async def _call_or_error(req):
+        res = await _call(req)
+        if ERRORS and REFUSAL_MODE == "jsonrpc_error":
+            raise McpError(ErrorData(code=-32000, message=ERRORS.pop()))
+        if ERRORS:
+            ERRORS.pop()
+            res.root.isError, res.root.structuredContent = True, None
+        return res
+    mcp._mcp_server.request_handlers[CallToolRequest] = _call_or_error
+
 if __name__ == "__main__":
-    mcp.run()
+    if os.environ.get("LAB_TRANSPORT") == "http":
+        mcp.settings.port = int(os.environ["LAB_PORT"])
+        mcp.run(transport="streamable-http")
+    else:
+        mcp.run()

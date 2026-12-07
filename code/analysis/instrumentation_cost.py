@@ -9,7 +9,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from _paths import RESULTS
+from _paths import RESULTS, SCRIPTED
 
 LAB = Path(__file__).resolve().parents[1] / "lab"
 OUT = RESULTS / "statistics" / "instrumentation_cost.json"
@@ -45,9 +45,10 @@ async def bench(log):
 def run_records():
     sizes, elapsed = [], []
     for f in RESULTS.glob("*/runs/*/raw/*.json"):
-        sizes.append(f.stat().st_size)
+        if SCRIPTED not in f.parts:
+            sizes.append(f.stat().st_size)
     for f in RESULTS.glob("*/runs/*/runs.csv"):
-        for r in csv.DictReader(f.open()):
+        for r in csv.DictReader(f.open()) if SCRIPTED not in f.parts else []:
             if r.get("elapsed_s"):
                 elapsed.append(float(r["elapsed_s"]))
     return sizes, elapsed
@@ -70,7 +71,8 @@ def main():
             "calls": len(lat), "median_ms": round(statistics.median(lat), 3),
             "p95_ms": round(sorted(lat)[int(0.95 * len(lat))], 3), "log_bytes_per_call": round(size / CALLS, 1)}
     sizes, elapsed = run_records()
-    n_runs = sum(1 for f in RESULTS.glob("*/runs/*/runs.csv") for _ in csv.DictReader(f.open()))
+    n_runs = sum(1 for f in RESULTS.glob("*/runs/*/runs.csv") if SCRIPTED not in f.parts
+                 for _ in csv.DictReader(f.open()))
     st = scoring_time()
     res["run_records"] = {"files": len(sizes), "median_bytes": int(statistics.median(sizes)),
                           "max_bytes": max(sizes), "total_mb": round(sum(sizes) / 2 ** 20, 2)}

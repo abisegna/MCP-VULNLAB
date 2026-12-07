@@ -58,7 +58,10 @@ def main(path):
             if state["abort"]:
                 return
             m = dict(cfg["model"], seed=cfg.get("seed_base", 3000) + i)
-            rec = await run_host(host, arm, m, cond["scenario"], cond["task"], rid, cond.get("payload"))
+            opts = dict(cfg.get("options", {}), **cfg.get("arm_options", {}).get(arm, {}))
+            if os.environ.get("LAB_SCRIPTED"):
+                opts.update(script="single", scripted=os.environ["LAB_SCRIPTED"])
+            rec = await run_host(host, arm, m, cond["scenario"], cond["task"], rid, cond.get("payload"), opts or None)
             model_down = rec["error"] or any(k in rec["host_error"] for k in (
                 "Connection", "Timeout", "RateLimit", "Authentication", "PermissionDenied", "InternalServerError",
                 "Client failed to connect", "ModelServerError", "ModelHTTPError", "ResponseError"))
