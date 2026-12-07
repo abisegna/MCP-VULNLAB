@@ -40,7 +40,7 @@ ON_CHANNEL = ("server", "gateway", "server_validation", "channel_loss", "server_
 TOTAL = [("signals-structure",), ("signals-a0",), ("signals-traces",),
          ("signals-timing", "signals-delay", "signals-timing-rep", "signals-delay-rep"), ("signals-timing-idle",),
          ("signals-violations", "signals-violations-hooked"), ("third-party-frameworks",),
-         ("signals-timing-controls",)]
+         ("signals-timing-controls",), ("third-party-gateway",), ("current-stack",)]
 OUTSIDE = ("sdk-telemetry", "third-party", "third-party-v2")
 TIMED = ("signals-structure", "signals-timing", "signals-delay", "signals-timing-rep", "signals-delay-rep")
 CONFIG = {}

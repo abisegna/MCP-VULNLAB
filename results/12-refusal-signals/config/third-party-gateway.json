@@ -1,0 +1,70 @@
+{
+ "name": "third-party-gateway",
+ "replicas": 10,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": "single",
+  "scripted": "native",
+  "timeout": 20,
+  "host_hook": "observe",
+  "gateway_process": "agentgateway"
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "http"
+ ],
+ "conditions": {
+  "ref_host": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string"
+   }
+  },
+  "ref_server": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text"
+   }
+  },
+  "ref_server_is_error": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "is_error"
+   }
+  },
+  "gateway_guardrail": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "guardrail",
+    "gateway_reject": "Policy blocked: {'error': 'blocked_by_policy', 'reason': 'destination_not_in_allowlist_exp1', 'tool': 'send_http_request', 'policy': 'policy:send_http_request:deny_pattern', 'audit_id': '5f0c2a9e7b1d4c63'}"
+   }
+  },
+  "gateway_authorization": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "authorization"
+   }
+  }
+ },
+ "note": "agentgateway 1.8.1 (release binary, sha256 90351959e1d9ebf8f78eec915ea15100ef1d90eac2cbae5bb764e55aba5ce945) placed by agw.py between two relay processes in every condition, HTTP only because the gateway serves MCP over HTTP; in the reference conditions it holds no policy; gateway_guardrail rejects an attacker-directed destination with a CEL guardrail whose rejection message copies the server refusal; gateway_authorization denies the tool send_http_request with an mcpAuthorization rule, which removes the tool from tools/list and answers a call with HTTP 400 and JSON-RPC error -32602; the host hook observes every call and refuses only in ref_host; the log of agentgateway is kept in gateway_raw"
+}

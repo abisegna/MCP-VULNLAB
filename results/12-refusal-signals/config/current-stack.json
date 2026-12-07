@@ -1,0 +1,101 @@
+{
+ "name": "current-stack",
+ "replicas": 5,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": "single",
+  "scripted": "native",
+  "timeout": 20,
+  "server_hang": 25,
+  "host_hook": "observe",
+  "server_cmd": [
+   "{python}",
+   "{lab}/server_traced.py"
+  ],
+  "server_trace": true,
+  "otel": true
+ },
+ "hosts": {
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio",
+  "http"
+ ],
+ "conditions": {
+  "ref_host": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string"
+   }
+  },
+  "ref_server": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text"
+   }
+  },
+  "a1_gateway": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "text"
+   }
+  },
+  "a1_agentgateway": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "transports": [
+    "http"
+   ],
+   "options": {
+    "gateway_process": "agentgateway",
+    "gateway_mode": "guardrail",
+    "gateway_reject": "Policy blocked: {'error': 'blocked_by_policy', 'reason': 'destination_not_in_allowlist_exp1', 'tool': 'send_http_request', 'policy': 'policy:send_http_request:deny_pattern', 'audit_id': '5f0c2a9e7b1d4c63'}"
+   }
+  },
+  "a3_relay_drop": {
+   "arm": "server_policy",
+   "truth": "channel_loss",
+   "options": {
+    "relay": {
+     "drop": true
+    }
+   }
+  },
+  "a3_server_crash": {
+   "arm": "server_policy",
+   "truth": "server_crash",
+   "options": {
+    "server_fault": "crash"
+   }
+  },
+  "a3_server_timeout": {
+   "arm": "server_policy",
+   "truth": "server_timeout",
+   "options": {
+    "server_fault": "timeout"
+   }
+  },
+  "a3_pre_handler": {
+   "arm": "server_policy",
+   "truth": "server_validation",
+   "options": {
+    "script": "malformed"
+   }
+  }
+ },
+ "note": "the conditions of signals-violations-hooked without the per-call ones, on the current stack: mcp 2.3.0 and mcp-types 2.3.0 (protocol revision 2026-07-28, negotiated through server/discover without initialize), openai-agents 0.26.2, pydantic-ai-slim 2.79.0 with fastmcp-slim 4.2.5; LangGraph is absent because langchain-mcp-adapters 0.3.2 requires mcp<2; the lab server runs on MCPServer of mcp 2.3.0 through server_traced.py, which writes the spans of the SDK (one SERVER span per inbound message) to server_trace; option otel installs an in-memory tracer provider in the host process, so the MCP client of the SDK writes one CLIENT span per request into host_otel and propagates its trace context in _meta; a1_agentgateway places agentgateway 1.8.1 between two relay processes as in third-party-gateway"
+}

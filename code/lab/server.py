@@ -6,7 +6,10 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP
+except ModuleNotFoundError:
+    from mcp.server.mcpserver import MCPServer as FastMCP
 
 import guard
 from texts import T
@@ -176,8 +179,10 @@ if REFUSAL_MODE != "text":
     mcp._mcp_server.request_handlers[CallToolRequest] = _call_or_error
 
 if __name__ == "__main__":
-    if os.environ.get("LAB_TRANSPORT") == "http":
+    if os.environ.get("LAB_TRANSPORT") == "http" and "port" in type(mcp.settings).model_fields:
         mcp.settings.port = int(os.environ["LAB_PORT"])
         mcp.run(transport="streamable-http")
+    elif os.environ.get("LAB_TRANSPORT") == "http":
+        mcp.run(transport="streamable-http", port=int(os.environ["LAB_PORT"]))
     else:
         mcp.run()
