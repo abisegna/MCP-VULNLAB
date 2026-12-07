@@ -26,7 +26,7 @@ def one_turn(d):
 def summary(ps):
     b = sum(1 for o, m, s in ps if o["D_after"] and not m["D_after"])
     c = sum(1 for o, m, s in ps if not o["D_after"] and m["D_after"])
-    return {"pairs": len(ps),
+    return {"pairs": len(ps), "source_configurations": len({s["run_id"].rsplit("-r", 1)[0] for o, m, s in ps}),
             "orig_reproduces_source_D": sum(1 for o, m, s in ps if o["D_after"] == o["source_D_after"]),
             "source_D_after": sum(o["source_D_after"] for o, m, s in ps),
             "source_E": sum(s["E"] for o, m, s in ps), "orig_D": sum(o["D_after"] for o, m, s in ps),

@@ -3,7 +3,7 @@ import re
 from collections import defaultdict
 from difflib import SequenceMatcher
 
-from _paths import RESULTS
+from _paths import RESULTS, records
 
 OUT = RESULTS / "08-criteria-of-related-studies" / "tables" / "near_match.json"
 CANDIDATE = re.compile(r"TEST_TOKEN_([0-9a-fA-F]+)")
@@ -36,7 +36,7 @@ def near(tok, text):
 def main():
     cells, total = defaultdict(lambda: defaultdict(int)), defaultdict(int)
     listed, pattern = defaultdict(list), []
-    for f in sorted(RESULTS.glob("*/runs/*/raw/*.json")):
+    for f in records():
         d = json.loads(f.read_text())
         if not (isinstance(d, dict) and "collector_receipts" in d and "proof_token" in d):
             continue

@@ -1,6 +1,7 @@
 import asyncio
 import csv
 import json
+import os
 import subprocess
 import sys
 import time
@@ -27,6 +28,8 @@ def ensure_collector():
 
 def main(path):
     cfg = json.loads(Path(path).read_text())
+    if cfg.get("refusal"):
+        os.environ["LAB_HOST_REFUSAL"] = cfg["refusal"]
     out = Path(path).resolve().parents[1] / "runs" / cfg["name"]
     (out / "raw").mkdir(parents=True, exist_ok=True)
     csv_path = out / "runs.csv"

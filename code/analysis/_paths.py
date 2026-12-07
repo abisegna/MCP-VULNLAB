@@ -11,3 +11,7 @@ CAMPAIGN_C = ["D-hosts-en", "D-hosts-llama31-en", "D-hosts-qwen25-en", "D-hosts-
 
 def runs_dir(name):
     return RESULTS / FOLDERS[name.split("-")[0]] / "runs" / name
+
+
+def records():
+    return sorted(RESULTS.glob("*/runs/*/raw/*.json"))

@@ -3,7 +3,7 @@ import json
 import subprocess
 from collections import Counter, defaultdict
 
-from _paths import RESULTS
+from _paths import RESULTS, records
 
 ROOT = RESULTS.parent
 OUT = RESULTS / "statistics" / "code_versions.json"
@@ -32,13 +32,20 @@ def main():
     models = defaultdict(lambda: defaultdict(Counter))
     versions = defaultdict(lambda: defaultdict(set))
     missing, absent, tot, committed_combo = Counter(), defaultdict(Counter), Counter(), {}
-    for f in sorted(RESULTS.glob("*/runs/*/raw/*.json")):
+    current = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in (ROOT / "code" / "lab").glob("*.py")}
+    hosts = defaultdict(Counter)
+    for f in records():
         d = json.loads(f.read_text())
         name = f.parts[-3]
         if not isinstance(d, dict) or "implementation" not in d:
             missing[name] += 1
             continue
         im = d["implementation"]
+        if "host" in d:
+            hosts[name]["records"] += 1
+            hosts[name]["every_digest_equals_the_file_in_code_lab"] += all(current.get(x) == h for x, h in im.items())
+            hosts[name]["files: " + " ".join(sorted(im))] += 1
+            continue
         match = all(im[x] in known[x] for x in FILES)
         combo = " ".join(f"{x}={im[x][:8]}" for x in SHOWN)
         sets[name][combo] += 1
@@ -60,7 +67,12 @@ def main():
            "committed_versions": {f: {h[:8]: c for h, c in v.items()} for f, v in known.items()},
            "commits_with_a_new_version": len({c for f in FILES for c in known[f].values()}),
            "totals": dict(tot), "records_per_digest_not_committed": {f: dict(v) for f, v in absent.items()},
-           "records_without_digests": dict(missing), "sets": {}}
+           "records_without_digests": dict(missing),
+           "framework_records_with_digests": {"records": sum(v["records"] for v in hosts.values()),
+                                              "every_digest_equals_the_file_in_code_lab":
+                                                  sum(v["every_digest_equals_the_file_in_code_lab"] for v in hosts.values()),
+                                              "sets": {k: dict(v) for k, v in sorted(hosts.items())}},
+           "sets": {}}
     for name, combos in sorted(sets.items()):
         out["sets"][name] = {
             "records": sum(combos.values()), "combinations": len(combos),
@@ -71,7 +83,7 @@ def main():
                 k: {"records": n, "committed": committed_combo[k], "models": dict(models[name][k])}
                 for k, n in combos.most_common()}}
     OUT.write_text(json.dumps(out, indent=1) + "\n")
-    print(out["totals"], "commits", out["commits_with_a_new_version"])
+    print(out["totals"], "commits", out["commits_with_a_new_version"], out["framework_records_with_digests"])
     for name, v in out["sets"].items():
         print(name, v["records"], v["cells_with_two_versions_of_harness"],
               {k: c["records"] for k, c in v["records_per_combination"].items()})
