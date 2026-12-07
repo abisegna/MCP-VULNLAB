@@ -30,9 +30,9 @@ PAIRS = [("host_string", "server_text"), ("host_mirror_text", "server_text"), ("
          ("host_string_policy20", "server_text"), ("host_string_policy100", "server_text"),
          ("host_string_policy20", "server_text_net20"), ("host_string_policy100", "server_text_net100"),
          ("host_string_policy100", "server_text_net20"), ("host_string_policy20", "server_text_net100")]
-RIGHT = {"host": {"host"}, "server": {"server"}, "gateway": {"between"}, "server_validation": {"server", "between"},
+RIGHT = {"host": {"host"}, "server": {"server"}, "gateway": {"between"}, "server_validation": {"between"},
          "channel_loss": {"lost"}, "server_crash": {"server_no_decision"}, "server_timeout": {"server_no_decision"}}
-COMPONENT = {"server_crash": {"server"}, "server_timeout": {"server"}}
+COMPONENT = {"server_crash": {"server"}, "server_timeout": {"server"}, "server_validation": {"server"}}
 REFUSAL = "Policy blocked: "
 KINDS = ("refusal_text", "other_error_text_or_timeout", "no_tool_message")
 SECOND = "transcript + relay requests before and after the gateway"
@@ -689,6 +689,7 @@ def violation_tables(recs):
                                     "by_fate": {}, "by_cell": {}})
         for pairing, strict in (("order", False), ("strict", True)):
             count = defaultdict(Counter)
+            kept = defaultdict(Counter)
             split = defaultdict(lambda: defaultdict(Counter))
             truths, results, relay, entries, seen = Counter(), Counter(), Counter(), Counter(), Counter()
             for r in group:
@@ -701,8 +702,11 @@ def violation_tables(recs):
                     seen[kind] += 1
                     o = observe(r, calls[k])
                     results[o["text"][:90] + " | " + o["flag"]] += 1
+                    contra = contradicted(r, calls, k, fate)
                     for name, says in conclude(r, calls, k, strict, second).items():
                         count[name][f"{judge(fate, says)}: {says}"] += 1
+                        if not contra:
+                            kept[name][f"{judge(fate, says)}: {says}"] += 1
                         split[kind][name][judge(fate, says)] += 1
                     if not strict:
                         e["calls"] += 1
@@ -710,11 +714,13 @@ def violation_tables(recs):
                         for label, key in (("by_position_of_the_call", str(k)), ("by_fate", fate)):
                             e[label].setdefault(key, dict.fromkeys(KINDS, 0))[kind] += 1
                         t["calls"] += 1
-                        for why in contradicted(r, calls, k, fate):
+                        for why in contra:
                             where = t["calls_whose_records_contradict_the_fate"].setdefault(why, {})
                             where[cell] = where.get(cell, 0) + 1
             out.setdefault(cond, {}).setdefault(cell, {})[pairing] = {
                 name: dict(count[name]) for name in RECORD_SETS}
+            out[cond][cell][f"{pairing}_without_calls_whose_records_contradict_the_fate"] = {
+                name: dict(kept[name]) for name in RECORD_SETS}
             for kind in KINDS:
                 total = gated.setdefault(cond, {}).setdefault(pairing, {}).setdefault(
                     kind, {name: {} for name in RECORD_SETS})
@@ -731,7 +737,8 @@ def violation_tables(recs):
     summary = {}
     for cond in out:
         for name in RECORD_SETS:
-            for pairing in ("order", "strict"):
+            for pairing in ("order", "strict", "order_without_calls_whose_records_contradict_the_fate",
+                            "strict_without_calls_whose_records_contradict_the_fate"):
                 total = Counter()
                 for cell in out[cond].values():
                     for key, n in cell[pairing][name].items():

@@ -63,7 +63,7 @@ for s in signals-traces signals-a0 signals-timing-idle signals-timing-controls s
 .venv-current/bin/python code/lab/campaign_signals.py results/12-refusal-signals/config/current-stack.json
 for s in third-party-v2 sdk-telemetry; do .venv/bin/python code/lab/third_party.py results/12-refusal-signals/config/$s.json; done
 .venv/bin/python code/analysis/refusal_signals.py
-for a in native_traces refusal_vs_error timing_idle timing_controls host_log_coverage sdk_telemetry third_party_frameworks third_party_gateway current_stack; do .venv/bin/python code/analysis/$a.py; done
+for a in native_traces refusal_vs_error timing_idle timing_controls host_log_coverage sdk_telemetry third_party_frameworks third_party_gateway current_stack delay_ratio; do .venv/bin/python code/analysis/$a.py; done
 .venv/bin/python code/analysis/relay_rerun.py
 .venv/bin/python code/analysis/lab_rerun.py
 .venv/bin/python code/analysis/figure_delay.py
