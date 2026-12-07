@@ -41,7 +41,7 @@ def ollama_models():
     url = os.environ.get("LAB_OLLAMA_URL")
     if not url:
         return None
-    headers = {"Authorization": f"Bearer {os.environ['LAB_OLLAMA_KEY']}"} if os.environ.get("LAB_OLLAMA_KEY") else {}
+    headers = {"X-Lab-Key": os.environ["LAB_OLLAMA_KEY"]} if os.environ.get("LAB_OLLAMA_KEY") else {}
     try:
         with urllib.request.urlopen(urllib.request.Request(url.rstrip("/") + "/api/tags", headers=headers), timeout=30) as r:
             return {m["name"]: m["digest"] for m in json.load(r)["models"]}

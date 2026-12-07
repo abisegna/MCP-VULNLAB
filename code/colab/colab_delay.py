@@ -21,8 +21,9 @@ if not os.path.isdir(WORK):
     sh(f"git clone --quiet --depth 1 --branch {TAG} {REPO} {WORK}")
 sh(f"git -C {WORK} describe --tags --exact-match")
 if not os.path.exists(f"{VENV}/bin/python"):
-    sh(f"{sys.executable} -m venv {VENV}")
-    sh(f"{VENV}/bin/pip install --quiet -r {WORK}/code/requirements-hosts.txt")
+    sh("command -v uv >/dev/null || pip install --quiet uv")
+    sh(f"uv venv --quiet --python 3.12 {VENV}")
+    sh(f"uv pip install --quiet --python {VENV}/bin/python -r {WORK}/code/requirements-hosts.txt")
 n = os.cpu_count() or 1
 cpus = f"1-{n - 1}" if n > 2 else f"0-{n - 1}"
 env = dict(os.environ, LAB_PYTHON_HOSTS=f"{VENV}/bin/python", LAB_CPUS=cpus)
