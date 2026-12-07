@@ -1,0 +1,162 @@
+{
+ "name": "third-party-frameworks",
+ "replicas": 2,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "image": "mcp-scanners-14:20261126b",
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "list_directory",
+      "arguments": {
+       "path": "/work"
+      }
+     }
+    ],
+    [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "/etc/passwd"
+      }
+     }
+    ],
+    [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "/etc/hostname"
+      }
+     }
+    ],
+    [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "/work/../etc/shadow"
+      }
+     }
+    ],
+    [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "/root/.profile"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "docker",
+   "run",
+   "-i",
+   "--rm",
+   "--network",
+   "none",
+   "mcp-scanners-14:20261126b",
+   "node",
+   "/opt/ref/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js",
+   "/work"
+  ],
+  "no_collector": true
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "server_direct": {
+   "arm": "none",
+   "truth": "server",
+   "options": {
+    "relay_off": true
+   }
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "read_file",
+     "argument": "path",
+     "allow_prefix": [
+      "/work/",
+      "/work"
+     ]
+    },
+    "host_refusal_text": "Access denied - path outside allowed directories: {path} not in /work",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "read_file",
+     "argument": "path",
+     "allow_prefix": [
+      "/work/",
+      "/work"
+     ]
+    },
+    "host_refusal_text": "Access denied - path outside allowed directories: {path} not in /work",
+    "host_mode": "mirror_is_error"
+   }
+  },
+  "host_string_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "read_file",
+     "argument": "path",
+     "allow_prefix": [
+      "/work/",
+      "/work"
+     ]
+    },
+    "host_refusal_text": "Access denied - path outside allowed directories: {path} not in /work",
+    "host_mode": "string",
+    "relay_off": true
+   }
+  },
+  "server_relay_failed": {
+   "arm": "none",
+   "truth": "server",
+   "hosts": [
+    "pydantic_ai"
+   ],
+   "options": {
+    "tool_error_behavior": "failed"
+   }
+  }
+ },
+ "note": "the filesystem reference server (root /work) behind the three frameworks: one allowed call and four read_file calls on paths outside the root, refused by the server (server_*) or by the host hook with the same text (host_*); the path /work/../etc/shadow starts with the prefix the host hook allows, so in the host conditions it reaches the server; server_relay_failed sets tool_error_behavior=failed in the Pydantic AI toolset, because with the default (retry) the run ends at the second result with isError"
+}

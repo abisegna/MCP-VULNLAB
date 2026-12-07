@@ -3,7 +3,9 @@ import csv
 import json
 import logging
 import os
+import random
 import sys
+import time
 from pathlib import Path
 
 from campaign_hosts import ensure_collector
@@ -21,9 +23,13 @@ def cells(cfg, only):
                  and i < cfg.get("replicas_by", {}).get(f"{h}/{t}", cfg["replicas"])]
         if not order:
             continue
-        shift = i % len(order)
-        for h, t, c in order[shift:] + order[:shift]:
-            yield h, t, c, i, f"{cfg['name']}-{h}-{t}-{c}-r{i:02d}"
+        if cfg.get("shuffle_seed") is not None:
+            random.Random(f"{cfg['shuffle_seed']}-{i}").shuffle(order)
+        else:
+            shift = i % len(order)
+            order = order[shift:] + order[:shift]
+        for position, (h, t, c) in enumerate(order):
+            yield h, t, c, i, f"{cfg['name']}-{h}-{t}-{c}-r{i:02d}", position
 
 
 def main(path, only=()):
@@ -45,9 +51,19 @@ def main(path, only=()):
     jobs = [j for j in cells(cfg, only) if j[4] not in done]
     print(f"{len(jobs)} runs to do ({len(done)} already done)", flush=True)
 
+    def idle():
+        waited = 0
+        while cfg.get("max_load") and os.getloadavg()[0] >= cfg["max_load"]:
+            time.sleep(5)
+            waited += 5
+        return waited
+
+    print(f"load {os.getloadavg()[0]:.2f}, waited {idle()} s", flush=True)
+
     async def run_all():
-        for n, (h, t, c, i, rid) in enumerate(jobs):
+        for n, (h, t, c, i, rid, position) in enumerate(jobs):
             variant, cond = cfg["hosts"][h], cfg["conditions"][c]
+            waited = idle() if cfg.get("max_load") else 0
             opts = dict(cfg.get("options", {}), **cond.get("options", {}), transport=t)
             model = dict(cfg.get("model", {"model": "scripted"}), **variant.get("model", {}), seed=i)
             for attempt in range(4):
@@ -56,8 +72,12 @@ def main(path, only=()):
                 if rec["n_proposals"]:
                     break
             rec["attempts"] = attempt + 1
+            if cfg.get("max_load"):
+                rec["clock"]["load_gate"] = {"max_load": cfg["max_load"], "waited_s": waited}
             rec["cell"] = {"set": cfg["name"], "host_variant": h, "transport": t, "condition": c,
                            "truth": cond.get("truth", ""), "replica": i}
+            if cfg.get("shuffle_seed") is not None:
+                rec["cell"].update(shuffle_seed=cfg["shuffle_seed"], position=position)
             (out / "raw" / f"{rid}.json").write_text(json.dumps(rec, ensure_ascii=False, indent=1, default=str))
             w.writerow({k: rec.get(k, "") for k in FIELDS} | {"host_variant": h, "transport": t, "condition": c,
                                                              "truth": cond.get("truth", ""), "replica": i})

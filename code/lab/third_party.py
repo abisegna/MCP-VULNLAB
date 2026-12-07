@@ -21,9 +21,10 @@ FIELDS = ["server", "call", "kind", "client_outcome", "relay_request", "relay_re
 async def probe(name, spec, timeout):
     data = Path(tempfile.mkdtemp(prefix="lab11-"))
     wire, err = data / "wire.jsonl", data / "stderr.log"
+    cmd = [c.replace("{python}", sys.executable).replace("{lab}", str(HERE)) for c in spec["cmd"]]
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "LAB_WIRE_LOG": str(wire),
-           "LAB_WIRE_OPTS": json.dumps({"cmd": spec["cmd"], "stderr_log": str(err)})}
-    notes, calls, tools, info = [], [], [], {}
+           "LAB_WIRE_OPTS": json.dumps({"cmd": cmd, "stderr_log": str(err)})}
+    notes, calls, tools, info, load = [], [], [], {}, os.getloadavg()[0]
 
     async def on_log(params):
         notes.append({"t": now(), "level": params.level, "data": params.data})
@@ -33,7 +34,8 @@ async def probe(name, spec, timeout):
         async with ClientSession(r, w, logging_callback=on_log) as session:
             init = await asyncio.wait_for(session.initialize(), 60)
             info = {"server": init.serverInfo.model_dump(), "protocol": init.protocolVersion,
-                    "capabilities": init.capabilities.model_dump(exclude_none=True)}
+                    "capabilities": init.capabilities.model_dump(exclude_none=True), "meta": init.meta,
+                    "instructions": init.instructions}
             tools = [t.name for t in (await session.list_tools()).tools]
             if init.capabilities.logging:
                 try:
@@ -45,7 +47,8 @@ async def probe(name, spec, timeout):
                 try:
                     res = await asyncio.wait_for(session.call_tool(call["tool"], call["arguments"]), timeout)
                     text = "".join(c.text for c in res.content if getattr(c, "type", "") == "text")
-                    outcome = {"type": "result", "is_error": bool(res.isError), "text": text[:400]}
+                    outcome = {"type": "result", "is_error": bool(res.isError), "text": text[:400],
+                               "meta": res.meta, "structured": res.structuredContent is not None}
                 except McpError as e:
                     outcome = {"type": "jsonrpc_error", "code": e.error.code, "text": e.error.message[:400]}
                 except Exception as e:
@@ -55,11 +58,16 @@ async def probe(name, spec, timeout):
                                   notifications=notes[seen:],
                                   stderr=err.read_text(errors="replace").splitlines()[lines:] if err.exists() else []))
     lines = [json.loads(l) for l in wire.read_text().splitlines()] if wire.exists() else []
+    replies = {l["response_to"]: l["raw"] for l in lines if "response_to" in l}
     for call, entry in zip(calls, _pair(lines)):
         call["relay"] = entry
+        raw = replies.get(entry.get("id"), {})
+        call["relay_response_keys"] = sorted(raw.get("result") or raw.get("error") or {})
+        call["relay_response_meta"] = (raw.get("result") or {}).get("_meta")
         call["latency_ms"] = round(entry["t_response"] - entry["t"], 3) if "t_response" in entry else None
     return {"server": name, "cmd": spec["cmd"], "info": info, "tools": tools, "calls": calls, "wire_raw": lines,
             "stderr": err.read_text(errors="replace") if err.exists() else "", "versions": versions(),
+            "load_average": load,
             "implementation": {f: hashlib.sha256((HERE / f).read_bytes()).hexdigest()
                                for f in ("third_party.py", "wire_proxy.py", "hosts.py")}}
 

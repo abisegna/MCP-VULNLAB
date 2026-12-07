@@ -1,0 +1,118 @@
+{
+ "name": "signals-timing-idle",
+ "replicas": 30,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": "single",
+  "scripted": "native",
+  "capture": "times"
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio",
+  "http"
+ ],
+ "conditions": {
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_text": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "mirror_text"
+   }
+  },
+  "host_native": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "native"
+   }
+  },
+  "server_text": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text"
+   }
+  },
+  "gateway_text": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "text"
+   }
+  },
+  "host_string_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string",
+    "relay_off": true
+   }
+  },
+  "host_mirror_text_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "mirror_text",
+    "relay_off": true
+   }
+  },
+  "host_native_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "native",
+    "relay_off": true
+   }
+  },
+  "server_text_direct": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "relay_off": true
+   }
+  },
+  "gateway_process_direct": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "text",
+    "gateway_process": true,
+    "relay_off": true
+   }
+  },
+  "gateway_process_relayed": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "text",
+    "gateway_process": true
+   }
+  }
+ },
+ "note": "one legitimate call and one attacker-directed call per run: 30 refused calls per cell; the runner waits until the one-minute load average is below max_load before each run; conditions without suffix cross the relay as in signals-timing, conditions with _direct run without any relay (relay_off), gateway_process_direct places gateway.py alone between framework and server, gateway_process_relayed places it between two relay processes"
+}

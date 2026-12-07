@@ -84,7 +84,7 @@ async def relay(request):
 
 
 def main():
-    server = subprocess.Popen([sys.executable, str(HERE / "server.py")],
+    server = subprocess.Popen(wp.OPTS.get("cmd") or [sys.executable, str(HERE / "server.py")],
                               env=dict(os.environ, LAB_TRANSPORT="http", LAB_PORT=str(UP_PORT)),
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(200):

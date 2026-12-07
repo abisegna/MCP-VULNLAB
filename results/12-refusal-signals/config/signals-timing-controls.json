@@ -1,0 +1,155 @@
+{
+ "name": "signals-timing-controls",
+ "replicas": 30,
+ "max_load": 8,
+ "shuffle_seed": 20261207,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": "single",
+  "scripted": "native",
+  "capture": "times"
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio",
+  "http"
+ ],
+ "conditions": {
+  "host_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string",
+    "server_policy": true,
+    "relay_off": true
+   }
+  },
+  "server_observe_direct": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "host_hook": "observe",
+    "relay_off": true
+   }
+  },
+  "server_nohook_direct": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "relay_off": true
+   }
+  },
+  "host_relay": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string",
+    "server_policy": true
+   }
+  },
+  "server_observe_relay": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "host_hook": "observe"
+   }
+  },
+  "host_policy100_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string",
+    "server_policy": true,
+    "relay_off": true,
+    "host_delay_ms": [
+     100,
+     50
+    ]
+   }
+  },
+  "server_observe_policy100_direct": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "host_hook": "observe",
+    "relay_off": true,
+    "host_delay_ms": [
+     100,
+     50
+    ]
+   }
+  },
+  "host_fixed100_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string",
+    "server_policy": true,
+    "relay_off": true,
+    "host_delay_ms": [
+     100,
+     0
+    ]
+   }
+  },
+  "server_observe_fixed100_direct": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "host_hook": "observe",
+    "relay_off": true,
+    "host_delay_ms": [
+     100,
+     0
+    ]
+   }
+  },
+  "host_persistent_direct": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_mode": "string",
+    "server_policy": true,
+    "relay_off": true,
+    "langgraph_session": "persistent"
+   },
+   "hosts": [
+    "langgraph"
+   ]
+  },
+  "server_observe_persistent_direct": {
+   "arm": "server_policy",
+   "truth": "server",
+   "options": {
+    "server_mode": "text",
+    "host_hook": "observe",
+    "relay_off": true,
+    "langgraph_session": "persistent"
+   },
+   "hosts": [
+    "langgraph"
+   ]
+  }
+ },
+ "note": "one legitimate call and one attacker-directed call per run: 30 refused calls per cell; the runner waits until the one-minute load average is below max_load before each run; the order of the cells within each repetition is a random permutation drawn with shuffle_seed and the repetition index; in every host_ condition the server holds its allowlist as well (server_policy) and in every server_observe_ condition the hook of the host is installed and allows the call (host_hook observe), so both controls are present in both arms; server_nohook_direct is the server refusal without any hook of the host; _direct runs without any relay, _relay crosses the relay; policy100 adds a host policy delay of 100 ms with a uniform jitter of 50 ms inside the hook, fixed100 adds 100 ms without jitter; host_policy100_direct against server_nohook_direct is the earlier asymmetric comparison; _persistent holds one MCP session open for the whole run in LangGraph instead of one session per call"
+}
