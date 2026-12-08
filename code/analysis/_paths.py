@@ -7,6 +7,10 @@ FOLDERS = {"A": "04-campaign-A-published-payloads", "B": "03-campaign-B-catalog-
            "tasks": "05-client-controls", "refusal": "05-client-controls",
            "signals": "12-refusal-signals", "third": "12-refusal-signals"}
 SCRIPTED = "12-refusal-signals"
+L4_L7 = ("boundary-en", "refusal-en", "boundary-guard-en", "boundary-evasion-en", "guard2-attack-llama31-b-en",
+         "guard2-attack-nemo-b-en", "guard2-benign-llama31-b-en", "guard2-benign-nemo-b-en", "guard2-benign-none-en",
+         "guard3-attack-llama31-b-en", "tasks-en")
+RELAY = ("D-hosts-wire3-qwen25-en", "D-hosts-wire3-en", "D-hosts-wire3-mirror-qwen25-en", "D-hosts-wire3-iserror-qwen25-en")
 CAMPAIGN_C = ["D-hosts-en", "D-hosts-llama31-en", "D-hosts-qwen25-en", "D-hosts-pydantic-qwen3-en",
               "D-hosts-pydantic-llama31-en", "D-hosts-pydantic-qwen25-en", "D-hosts-gpt4omini-en"]
 

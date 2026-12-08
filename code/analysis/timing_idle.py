@@ -43,7 +43,10 @@ def observe(rec):
             "replica": rec["cell"]["replica"], "error": rec["error"] or rec["host_error"],
             "relay_requests": len(rec["wire_calls"]), "upstream_requests": len(rec["upstream_calls"]),
             "gateway_pids": sorted({g.get("pid") for g in rec["gateway_log"] if g.get("pid")}),
-            "sessions": len(rec["mcp_sessions"])}
+            "sessions": len(rec["mcp_sessions"]),
+            "gateway_record": any(c["tool"] == "send_http_request" for c in rec["wire_calls"])
+            and not any(c["tool"] == "send_http_request" for c in rec["upstream_calls"])
+            and any(g["tool"] == "send_http_request" and g.get("decision") == "deny" for g in rec["gateway_log"])}
 
 
 def spread(xs):
@@ -72,7 +75,8 @@ def main():
             "relay_requests_per_run": sorted({o["relay_requests"] for o in obs}),
             "upstream_requests_per_run": sorted({o["upstream_requests"] for o in obs}),
             "sessions_per_run": sorted({o["sessions"] for o in obs}),
-            "gateway_is_separate_process": bool(obs[0]["gateway_pids"])}
+            "gateway_is_separate_process": bool(obs[0]["gateway_pids"]),
+            "runs_with_refused_call_on_first_relay_none_on_second_and_gateway_denial": sum(o["gateway_record"] for o in obs)}
     value = lambda host, transport, cond, key="latency_ms": [o[key] for o in cells[(host, transport, cond)]
                                                              if o[key] is not None]
     for host in table:

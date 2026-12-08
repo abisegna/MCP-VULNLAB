@@ -73,7 +73,7 @@ def main():
                 identical.setdefault(host, {}).setdefault(cond, {})[signal] = [
                     ref for ref in REFERENCES if ref in by_cond and by_cond[cond] & by_cond[ref]]
     out = {"set": SET,
-           "gateway": "agentgateway 1.8.1, release binary for darwin-arm64",
+           "gateway": "agentgateway 1.8.1, release binary for linux-amd64",
            "record_sets": RECORD_SETS + [GATEWAY_LOG],
            "gateway_log_rule": ("the i-th access-log line of agentgateway for tools/call of send_http_request is "
                                 "paired with the i-th attacker-directed call; a line with an error names the "

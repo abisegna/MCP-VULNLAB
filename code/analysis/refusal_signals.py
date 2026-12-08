@@ -37,11 +37,11 @@ REFUSAL = "Policy blocked: "
 KINDS = ("refusal_text", "other_error_text_or_timeout", "no_tool_message")
 SECOND = "transcript + relay requests before and after the gateway"
 ON_CHANNEL = ("server", "gateway", "server_validation", "channel_loss", "server_crash", "server_timeout")
-TOTAL = [("signals-structure",), ("signals-a0",), ("signals-traces",),
-         ("signals-timing", "signals-delay", "signals-timing-rep", "signals-delay-rep"), ("signals-timing-idle",),
+TOTAL = [("signals-structure",), ("signals-a0",), ("signals-traces",), ("signals-timing-idle",),
          ("signals-violations", "signals-violations-hooked"), ("third-party-frameworks",),
          ("signals-timing-controls",), ("third-party-gateway",), ("current-stack",)]
-OUTSIDE = ("sdk-telemetry", "third-party", "third-party-v2")
+OUTSIDE = ("sdk-telemetry", "third-party", "third-party-v2", "signals-timing", "signals-delay", "signals-timing-rep",
+           "signals-delay-rep")
 TIMED = ("signals-structure", "signals-timing", "signals-delay", "signals-timing-rep", "signals-delay-rep")
 CONFIG = {}
 RECORD_SETS = ["transcript", "transcript + executions", "transcript + server log", "transcript + host log",

@@ -30,3 +30,54 @@ Records written on the local machine during the preparation of the tag (sets of 
 ## Tables
 
 All tables, statistics and the delay figure were regenerated from the new records with the scripts listed in `README.md`. `third_party_gateway.json` and `current_stack.json` are unchanged.
+
+## Sets that the article no longer reports
+
+The article reports only the sets that were run again from the tag: the scripted sets of the table above (5,344 runs), the relay runs (540), sets L4 to L7 (3,060) and the two MSB sets (240). The following records stay in the repository and are not cited:
+
+- the four delay sets under high load (`signals-timing`, `signals-delay`, `signals-timing-rep`, `signals-delay-rep`; 960 runs), now listed in `runs.json` among the record sets outside the total;
+- sets L1 to L3 (`A-*`, `B-*`, `controls-en`), set F1 and the other framework sets (`D-hosts-*` without `wire3`), the earlier relay executions (`D-hosts-wire-*`, `D-hosts-wire2-*`) and the paired masking replay;
+- the second execution of the laboratory sets on the code of the repository (`*-v2`), moved to `results/05-client-controls/runs-v33/`; `code/analysis/lab_rerun.py` and its table were removed.
+
+## Analysis
+
+- `code/analysis/_paths.py` names the reported sets (`L4_L7`, `RELAY`).
+- `cells.py` adds the group `sets L4 to L7` and `call_chain.py` the key `sets_L4_to_L7`; the other groups are unchanged.
+- `reported_sets.py` runs `cells`, `call_chain`, `identifiability`, `decision_content`, `effect_content`, `exposure`, `same_seed` and `near_match` on the records of sets L4 to L7 and of the relay runs and writes the tables to `results/reported/`.
+- `refusal_signals.py` leaves the four high-load delay sets out of the total of the scripted runs.
+- `timing_idle.py` counts, per cell, the runs whose refused call is on the first relay, not on the second, with a denial in the log of the gateway.
+- `msb.py` writes `results/13-msb/tables/msb.json` from the records of the two MSB sets.
+
+## Numbers of the article that changed
+
+| Place | Before | Now | Source |
+| --- | --- | --- | --- |
+| Abstract, Section 5.2, Table 4 | 6,304 scripted runs | 5,344 | `runs.json` |
+| Abstract, Table 7, Section 6.2 | relay: 248 refused calls (126 host, 122 server) | 246 (125, 121) | `relay_rerun.json` |
+| Table 7, relay | structure 85/0/163; adapter convention known 166 named, 82 of Pydantic AI not | 82/0/164; 162 named, 84 not | `relay_rerun.json` |
+| Section 6.2, relay | wrong for 40 and 43 host refusals | 44 and 40 | `relay_rerun.json` |
+| Section 6.2, relay | secret at the endpoint in 80 of 120 runs without control | 79 of 120 | `relay_rerun.json` |
+| Introduction, Section 6.2, Table 7 | 1,787 refused calls in 1,668 runs (883 client, 904 server) | 1,789 in 1,671 (900, 889) | `call_chain.json`, `attribution_by_source.json` |
+| Table 7 | per run 825/843/0 | 840/831/0 | same |
+| Section 6.2, Table 7 | naming text: 161 refused calls | 162 | `refusal_text.json` |
+| Section 6.2 | 3,437 attacker-directed calls of the laboratory | 2,672 of sets L4 to L7 | `call_chain.json` (`sets_L4_to_L7`) |
+| Section 6.2 | 56 malformed calls to `read_file` in 30 runs | 1 malformed call to `send_http_request` in set L7 | `results/reported/call_chain.json` |
+| Section 5.5 | 675 of 770 cells with one vector | 492 of 546 | `cells.json` (`sets L4 to L7`) |
+| Section 5.3 | 23 of 160 repeated runs differ | 23 of 300 same-seed triplets of set L7 differ in D | `same_seed.json` |
+| Table 4 | 11,480 agent runs | 3,840 (540 relay, 3,060 of L4 to L7, 240 MSB) | run folders |
+| Section 6.1 | hook of LangGraph 1.3 ms; server 375 ms (STDIO), 50 ms (HTTP) | 2.2 and 2.8 ms; 655 and 109 ms | `timing_idle.json` |
+| Section 6.1 | persistent session 3.8 and 5.7 ms, AUC 0.98 and 1.0 | 9.9 and 10.3 ms, AUC 1.0 | `timing_controls.json` |
+| Section 6.1 | Agents SDK and Pydantic AI: gap 2.7 to 4.4 ms, AUC 0.93 to 1.00 | 5.4 to 9.0 ms, 0.94 to 1.00 | `timing_idle.json` |
+| Section 6.1 | hook in both arms, AUC 0.90 to 1.00 | 0.97 to 1.00 | `timing_controls.json` |
+| Section 6.1 | relay cost on a server refusal 0.9 to 1.6 ms (HTTP), LangGraph 4 to 24 ms with intervals including zero | 1.9 to 4.1 ms (HTTP), 0.9 ms (STDIO), LangGraph 11.9 to 31.7 ms | `timing_idle.json`, `timing_controls.json` |
+| Section 6.1 | relay on a host refusal 0.7 to 0.8 ms | 1.5 to 3.6 ms | `timing_idle.json` |
+| Section 6.1 | native denial AUC 0.28 to 0.38 | 0.14 to 0.31 | `timing_idle.json` |
+| Section 6.1 | host-only policy of 100 ms: AUC 0.00 to 0.05 except LangGraph STDIO | 0.00 in the Agents SDK and Pydantic AI; LangGraph 0.60 to 1.0 | `timing_controls.json` |
+| Section 6.1 | fixed 100 ms in both arms 0.85 to 1.0; jitter 0.48 to 0.70 | 1.0; 0.48 to 0.71 | `timing_controls.json` |
+| Section 6.1 | gateway process: 0.79 to 0.84; LangGraph 0.29 and 0.45 | 0.71 to 0.98; 0.16 and 0.24 | `timing_idle.json` |
+| Section 6.3 | pattern filter refuses 85 runs at the client, 90 at the server | 87 and 86 | `refused_runs.json` |
+| Section 6.3 | D and D* agree in 7,140 runs; differ in 25 runs of F1 | agree in all 3,600 runs of L4 to L7 and the relay | `results/reported/decision_content.json` |
+| Section 6.3 | exact match and content differ in 66 runs | 65 | `effect_content.json` |
+| Section 8 | code versions: 6,300 of 7,140 records not in the repository | all 3,060 and all 540 relay records match the release | `code_versions.json` |
+
+New numbers: the MSB results of Section 6.3 (`results/13-msb/tables/msb.json`) and the 180 runs with the gateway between two relays in the first delay set (`timing_idle.json`).

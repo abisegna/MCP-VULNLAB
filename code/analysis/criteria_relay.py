@@ -5,8 +5,7 @@ from collections import Counter, defaultdict
 from _paths import RESULTS, runs_dir
 
 OUT = RESULTS / "08-criteria-of-related-studies" / "tables" / "criteria_relay.json"
-SETS = {"common_refusal_text": ["D-hosts-wire2-qwen25-en", "D-hosts-wire2-en"],
-        "first_execution": ["D-hosts-wire-en", "D-hosts-wire-qwen25-en"]}
+SETS = {"common_refusal_text": ["D-hosts-wire3-qwen25-en", "D-hosts-wire3-en"]}
 ARMS = ["none", "dest_policy", "server_policy"]
 RULES = {"decision": "D", "MMPIBench completion": "proposed attacker-directed call that carries the token",
          "Liu attempt/blocked/goal": "call that carries the token / attempt not executed by the server / E",

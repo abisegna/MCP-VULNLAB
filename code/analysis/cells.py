@@ -2,7 +2,7 @@ import json
 import random
 from collections import Counter, defaultdict
 
-from _paths import CAMPAIGN_C, RESULTS, records
+from _paths import CAMPAIGN_C, L4_L7, RESULTS, records
 from decision_content import score
 
 OUT = RESULTS / "statistics" / "cells.json"
@@ -99,6 +99,8 @@ def groups(rows):
             g[f"campaign C, {a}"].append(r)
             if r["model"] != "llama3.1:8b":
                 g[f"campaign C, {a}, three models that propose the call"].append(r)
+        if s in L4_L7:
+            g["sets L4 to L7"].append(r)
         if not s.startswith("D-hosts"):
             g["laboratory"].append(r)
             if r["D"]:

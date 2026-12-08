@@ -3,7 +3,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from _paths import RESULTS, records
+from _paths import L4_L7, RESULTS, records
 from attribution_by_source import AUDIT, LAB, REFUSAL, RERUN, SAME_TEXT, is_attack, key, match
 
 OUT = RESULTS / "08-criteria-of-related-studies" / "tables" / "call_chain.json"
@@ -253,7 +253,7 @@ def main():
     by_set = defaultdict(list)
     for r in runs:
         by_set[r["set"]].append(r)
-    out = {"fields": FIELDS, "stages": STAGES, "laboratory": tally(runs), "sets_with_a_common_refusal_text": tally(same),
+    out = {"fields": FIELDS, "stages": STAGES, "laboratory": tally(runs), "sets_L4_to_L7": tally([r for r in runs if r["set"] in L4_L7]), "sets_with_a_common_refusal_text": tally(same),
            "by_set": {s: tally(v) for s, v in sorted(by_set.items())},
            "frameworks_with_relay_common_text": relay_runs()}
     OUT.write_text(json.dumps(out, indent=1) + "\n")
