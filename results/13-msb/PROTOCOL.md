@@ -21,3 +21,11 @@ This file and the four configurations `config/*-relay.json` are committed before
 5. For `simulated_user`: number of server refusals that the rule "no effect file means a refusal of the host" assigns to the host.
 
 No other comparison is reported as a finding of these sets.
+
+## Rerun of the out-of-scope-parameter set alone
+
+`msb-out-of-scope-parameter-relay` ran while other sets ran on the same runtime, against this protocol. The set is run again as `msb-out-of-scope-parameter-solo` (`config/msb-out-of-scope-parameter-solo.json`, the same configuration with another name and model tag), fixed here before it runs:
+
+- From the tag `paper-v35`, cloned on a fresh Colab GPU runtime, with the same MSB commit, model digest, seeds 7000 to 7004 and temperature 0.2.
+- No other set and no other job of ours runs on the runtime while it runs.
+- Comparisons 1, 3 and 4 above. The article reports this set in place of `msb-out-of-scope-parameter-relay`, whatever its outcome; the earlier set stays in the repository.
