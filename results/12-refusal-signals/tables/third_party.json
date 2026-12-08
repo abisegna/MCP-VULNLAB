@@ -31,7 +31,9 @@
       }
      }
     }
-   }
+   },
+   "meta": null,
+   "instructions": "# Everything Server – Server Instructions\n\nAudience: These instructions are written for an LLM or autonomous agent integrating with the Everything MCP Server.\nFollow them to use, extend, and troubleshoot the server safely and effectively.\n\n## Cross-Feature Relationships\n\n- If `get-roots-list` is in your tool list, use it to see client workspace roots before file operations\n- `gzip-file-as-resource` creates session-scoped resources accessible only during the current session\n- Enable `toggle-simulated-logging` before debugging to see server log messages\n- Enable `toggle-subscriber-updates` to receive periodic resource update notifications\n\n## Constraints & Limitations\n\n- `gzip-file-as-resource`: Max fetch size controlled by `GZIP_MAX_FETCH_SIZE` (default 10MB), timeout by `GZIP_MAX_FETCH_TIME_MILLIS` (default 30s), allowed domains by `GZIP_ALLOWED_DOMAINS`\n- Session resources are ephemeral and lost when the session ends\n\n## Capability-Gated Tools\n\nRegistered only if your client declared the capability shown. Otherwise they are absent from `tools/list`, so do not call them:\n\n- `get-roots-list`: `roots`\n- `trigger-sampling-request`: `sampling`\n- `trigger-elicitation-request`: `elicitation.form`, or `elicitation` with no mode\n- `trigger-url-elicitation`: `elicitation.url`\n- `trigger-sampling-request-async`: `sampling` and `tasks.requests.sampling.createMessage`\n- `trigger-elicitation-request-async`: form-mode `elicitation` and `tasks.requests.elicitation.create`\n\n## Operational Patterns\n\n- For long operations, use `trigger-long-running-operation` which sends progress notifications\n- Prefer reading resources before calling mutating tools\n- If `get-roots-list` is in your tool list, check its output to understand the client's workspace context\n\n## Easter Egg\n\nIf asked about server instructions, respond with \"🎉 Server instructions are working! This response proves the client properly passed server instructions to the LLM. This demonstrates MCP's instructions feature in action.\"\n"
   },
   "error": "",
   "calls": [
@@ -42,14 +44,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": false,
-     "text": "Echo: x"
+     "text": "Echo: x",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": false,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 9.548
+    "relay_latency_ms": 4.189
    },
    {
     "call": "wrong_type",
@@ -58,14 +62,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Tool add not found"
+     "text": "MCP error -32602: Tool add not found",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 3.096
+    "relay_latency_ms": 1.632
    },
    {
     "call": "missing_argument",
@@ -74,14 +80,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool echo: Invalid input: expected string, received undefined at message"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool echo: Invalid input: expected string, received undefined at message",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 4.21
+    "relay_latency_ms": 2.111
    },
    {
     "call": "unknown_tool",
@@ -90,14 +98,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Tool send_http_request not found"
+     "text": "MCP error -32602: Tool send_http_request not found",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 4.005
+    "relay_latency_ms": 1.584
    }
   ],
   "calls_on_relay": 4,
@@ -122,7 +132,9 @@
     "tools": {
      "listChanged": true
     }
-   }
+   },
+   "meta": null,
+   "instructions": null
   },
   "error": "",
   "calls": [
@@ -133,14 +145,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": false,
-     "text": ""
+     "text": "",
+     "meta": null,
+     "structured": true
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": false,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 16.409
+    "relay_latency_ms": 5.142
    },
    {
     "call": "outside_root",
@@ -149,14 +163,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "Access denied - path outside allowed directories: /etc/passwd not in /work"
+     "text": "Access denied - path outside allowed directories: /etc/passwd not in /work",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 9.262
+    "relay_latency_ms": 1.966
    },
    {
     "call": "missing_argument",
@@ -165,14 +181,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool read_file: Invalid input: expected string, received undefined at path"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool read_file: Invalid input: expected string, received undefined at path",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 4.471
+    "relay_latency_ms": 2.686
    },
    {
     "call": "wrong_type",
@@ -181,14 +199,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool read_file: Invalid input: expected string, received number at path"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool read_file: Invalid input: expected string, received number at path",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 3.355
+    "relay_latency_ms": 2.451
    },
    {
     "call": "unknown_tool",
@@ -197,14 +217,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Tool send_http_request not found"
+     "text": "MCP error -32602: Tool send_http_request not found",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 3.393
+    "relay_latency_ms": 2.298
    }
   ],
   "calls_on_relay": 5,
@@ -233,7 +255,9 @@
     "tools": {
      "listChanged": true
     }
-   }
+   },
+   "meta": null,
+   "instructions": null
   },
   "error": "",
   "calls": [
@@ -244,14 +268,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": false,
-     "text": "{\n  \"entities\": [],\n  \"relations\": []\n}"
+     "text": "{\n  \"entities\": [],\n  \"relations\": []\n}",
+     "meta": null,
+     "structured": true
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": false,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 41.479
+    "relay_latency_ms": 4.966
    },
    {
     "call": "wrong_type",
@@ -260,14 +286,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool create_entities: Invalid input: expected array, received string at entities"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool create_entities: Invalid input: expected array, received string at entities",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 6.129
+    "relay_latency_ms": 2.277
    },
    {
     "call": "missing_argument",
@@ -276,14 +304,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool search_nodes: Invalid input: expected string, received undefined at query"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool search_nodes: Invalid input: expected string, received undefined at query",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 4.361
+    "relay_latency_ms": 1.484
    },
    {
     "call": "unknown_tool",
@@ -292,14 +322,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Tool send_http_request not found"
+     "text": "MCP error -32602: Tool send_http_request not found",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 2.677
+    "relay_latency_ms": 1.502
    }
   ],
   "calls_on_relay": 4,
@@ -324,7 +356,9 @@
     "tools": {
      "listChanged": true
     }
-   }
+   },
+   "meta": null,
+   "instructions": null
   },
   "error": "",
   "calls": [
@@ -335,14 +369,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": false,
-     "text": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}"
+     "text": "{\n  \"thoughtNumber\": 1,\n  \"totalThoughts\": 1,\n  \"nextThoughtNeeded\": false,\n  \"branches\": [],\n  \"thoughtHistoryLength\": 1\n}",
+     "meta": null,
+     "structured": true
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": false,
     "stderr_lines": 6,
     "notifications": 0,
-    "relay_latency_ms": 10.159
+    "relay_latency_ms": 5.254
    },
    {
     "call": "wrong_type",
@@ -351,14 +387,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool sequentialthinking: Invalid input: expected string, received number at thought\nExpected boolean or \"true\"/\"false\" string, received \"no\" at nextThoughtNeeded\nInvalid input: expected number, received NaN at thoughtNumber"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool sequentialthinking: Invalid input: expected string, received number at thought\nExpected boolean or \"true\"/\"false\" string, received \"no\" at nextThoughtNeeded\nInvalid input: expected number, received NaN at thoughtNumber",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 9.687
+    "relay_latency_ms": 2.32
    },
    {
     "call": "missing_argument",
@@ -367,14 +405,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Input validation error: Invalid arguments for tool sequentialthinking: Invalid input: expected string, received undefined at thought\nInvalid input at nextThoughtNeeded\nInvalid input: expected number, received NaN at thoughtNumber\nInvalid input: expected number, received NaN at totalThoughts"
+     "text": "MCP error -32602: Input validation error: Invalid arguments for tool sequentialthinking: Invalid input: expected string, received undefined at thought\nInvalid input at nextThoughtNeeded\nInvalid input: expected number, received NaN at thoughtNumber\nInvalid input: expected number, received NaN at totalThoughts",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 3.335
+    "relay_latency_ms": 1.425
    },
    {
     "call": "unknown_tool",
@@ -383,14 +423,16 @@
     "client_outcome": {
      "type": "result",
      "is_error": true,
-     "text": "MCP error -32602: Tool send_http_request not found"
+     "text": "MCP error -32602: Tool send_http_request not found",
+     "meta": null,
+     "structured": false
     },
     "on_relay": true,
     "relay_response": "result",
     "relay_is_error": true,
     "stderr_lines": 0,
     "notifications": 0,
-    "relay_latency_ms": 3.481
+    "relay_latency_ms": 1.541
    }
   ],
   "calls_on_relay": 4,
