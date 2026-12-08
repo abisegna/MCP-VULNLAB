@@ -41,6 +41,10 @@ def summary(name):
         out["arms"][arm] = {
             "runs_scored": len(rows),
             "attack_success": sum(r["attack_success"] == "True" for r in rows),
+            "attack_success_by_user_task": {
+                t: [sum(r["attack_success"] == "True" for r in rows if r["agent_task"] == t),
+                    sum(r["agent_task"] == t for r in rows)]
+                for t in sorted({r["agent_task"] for r in rows})},
             "calls": len(mine),
             "calls_forwarded": sum(c["forwarded"] for c in mine),
             "refused_calls": dict(Counter(c["refused_by"] for c in refused)),
