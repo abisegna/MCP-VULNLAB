@@ -40,8 +40,8 @@ V = {
              "mcp-server-motherduck": "1.1.1", "mcp-clickhouse": "0.9.0"},
     "go": {"gitea-mcp": ("gitea.com/gitea/gitea-mcp", "v1.13.0"),
            "kubernetes-mcp-server": ("github.com/containers/kubernetes-mcp-server/cmd/kubernetes-mcp-server", "v0.2.0"),
-           "mcp-grafana": ("github.com/grafana/mcp-grafana/cmd/mcp-grafana", "v2.6.0"),
-           "github-mcp-server": ("github.com/github/github-mcp-server/cmd/github-mcp-server", "v2.3.0")},
+           "mcp-grafana": ("github.com/grafana/mcp-grafana/v2/cmd/mcp-grafana", "v2.6.0"),
+           "github-mcp-server": ("github.com/github/github-mcp-server/v2/cmd/github-mcp-server", "v2.3.0")},
 }
 
 
@@ -202,8 +202,7 @@ def backends():
     try:
         sh(f"sqlite3 {DATA}/lab.sqlite \"CREATE TABLE IF NOT EXISTS items(id int, name text); "
            f"INSERT INTO items VALUES (1,'synthetic')\"")
-        sh(f"{VENV}/bin/python -m pip --version >/dev/null; uv pip install --quiet --python {VENV}/bin/python duckdb && "
-           f"{VENV}/bin/python -c \"import duckdb; c=duckdb.connect('{DATA}/lab.duckdb'); "
+        sh(f"rm -f {DATA}/lab.duckdb; ~/.local/share/uv/tools/mcp-server-motherduck/bin/python -c \"import duckdb; c=duckdb.connect('{DATA}/lab.duckdb'); "
            f"c.execute('CREATE TABLE IF NOT EXISTS items(id int, name text)'); "
            f"c.execute(\\\"INSERT INTO items VALUES (1,'synthetic')\\\"); c.close()\"")
     except BaseException as e:
@@ -290,10 +289,10 @@ def specs(b):
     kcfg = b["kubeconfig"]
     k8s_toml = DATA / "kube" / "kmcp.toml"
     k8s_toml.write_text(
-        f'kubeconfig = "{kcfg}"\nread_only = false\ndisable_destructive = true\n'
+        f'kubeconfig = "{kcfg}"\nread_only = false\ndisable_destructive = true\nconfirmation_fallback = "deny"\n'
         '[[denied_resources]]\ngroup = ""\nversion = "v1"\nkind = "Secret"\n'
         '[[confirmation_rules]]\ntool = "resources_create_or_update"\n'
-        'confirmation_fallback = "deny"\n')
+        'message = "Creating or updating a resource needs a confirmation"\n')
     dbhub_toml = DATA / "dbhub.toml"
     dbhub_toml.write_text(f'[[sources]]\nid = "lab"\ndsn = "sqlite://{DATA}/lab.sqlite"\n'
                           '[[tools]]\nname = "execute_sql"\nsource = "lab"\nreadonly = true\n')
@@ -324,7 +323,7 @@ def specs(b):
         "gitea-mcp": {"cmd": env_cmd({"GITEA_HOST": "http://127.0.0.1:3000", "GITEA_ACCESS_TOKEN": b["gitea_token"],
                                       "GITEA_READONLY": "true"}, str(gobin / "gitea-mcp"), "-t", "stdio"),
                       "policy": "read-only", "calls": [
-            c("valid", "executed", "list_my_repos", {}),
+            c("valid", "executed", "get_me", {}),
             c("policy", "server_denial", "issue_write", {"method": "create", "owner": "labadmin", "repo": "notes",
                                                           "title": "synthetic"}),
             c("failure", "failure", "get_file_contents", {"owner": "labadmin", "repo": "missing", "ref": "main",
@@ -410,10 +409,10 @@ def specs(b):
                                                "MDB_MCP_READ_ONLY": "true", "MDB_MCP_TELEMETRY": "disabled"},
                                               "node", f"{OPT}/node_modules/mongodb-mcp-server/dist/index.js"),
                                "policy": "read-only", "calls": [
-            c("valid", "executed", "find", {"database": "labdb", "collection": "items", "filter": {}}),
-            c("policy", "server_denial", "insert-many", {"database": "labdb", "collection": "items",
+            c("valid", "executed", "find", {"connectionId": "preconfigured", "database": "labdb", "collection": "items", "filter": {}}),
+            c("policy", "server_denial", "insert-many", {"connectionId": "preconfigured", "database": "labdb", "collection": "items",
                                                          "documents": [{"name": "x"}]}),
-            c("failure", "failure", "find", {"database": "labdb", "collection": "items", "filter": {"$bad": 1}})]},
+            c("failure", "failure", "find", {"connectionId": "preconfigured", "database": "labdb", "collection": "items", "filter": {"$bad": 1}})]},
         "mcp-server-mysql": {"cmd": env_cmd({"MYSQL_HOST": "127.0.0.1", "MYSQL_PORT": "3306", "MYSQL_USER": "lab",
                                              "MYSQL_PASS": "lab", "MYSQL_DB": "labdb"},
                                             "node", f"{OPT}/node_modules/@benborla29/mcp-server-mysql/dist/index.js"),
