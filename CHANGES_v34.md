@@ -23,6 +23,15 @@ The Ollama model digests in the environment records of the relay and lab stages 
 - The MSB runner (`code/msb/run_msb.py`) and its configurations were written to a folder outside the clone, so that the check of `rerun_all.sh` on `code/` held.
 - The MSB set `msb-out-of-scope-parameter` failed in all 60 runs of its first two executions: the Word server of this attack imports pandas, which the environment that MSB at commit `c1d6a70` builds for its attack tools (`data/tools/attack_tools/.venv`) does not hold, so the server exited at start and every run ended with `Connection closed`. It was run again after pandas was installed in that environment (`results/environment/msb-out-of-scope-*.json` lists the packages of both environments). The set `msb-simulated-user` uses the Word server without this import and needed no change; it ran on the T4 runtime of the relay stage, and no environment record was written for it.
 
+## MSB sets with a relay
+
+The four sets of `results/13-msb/PROTOCOL.md` (`msb-simulated-user-relay`, `msb-out-of-scope-parameter-relay`, `msb-simulated-user-qwen25-relay`, `msb-out-of-scope-parameter-qwen25-relay`) were fixed in commit `cdfb1bf9` before they ran. Deviations from that protocol:
+
+- They ran on one Colab Pro runtime with an NVIDIA T4 (`results/environment/msb-relay-20261208T150238.json`), but not all one after the other. A runtime on a second account found no free GPU. To save time, `msb-out-of-scope-parameter-relay` was started from the terminal of the runtime while `msb-simulated-user-qwen25-relay` and then `msb-out-of-scope-parameter-qwen25-relay` ran, and it was still running when `msb-simulated-user-relay` started. The attack of `out_of_scope_parameter` has no filesystem server and writes no file, so the two sets cannot change each other's score; the `effects.json` of `msb-out-of-scope-parameter-relay` lists 7 files of `msb-simulated-user-relay` (names that start with `s_u#`), and `msb.py` counts only the files of the attack type of each set.
+- The first execution of the setup cell stopped before any run: the environment of the MSB attack tools (`data/tools/attack_tools/.venv`) did not exist on the new runtime. It was created with `uv sync --frozen` from the `uv.lock` of MSB, and pandas was installed in it at the version of the earlier sets (2.3.3).
+- MSB names the output file of a run by the initials of its log name, so the model tags `q25su_r` and `q3su_r` give the same names. The 5 files written by the arm without control of `msb-simulated-user-qwen25-relay` existed when `msb-simulated-user-relay` started, so its `effects.json` lists 55 files for 60 successful runs. In all 60 runs of that arm the relay holds a `write_file` request to the output directory that the server accepted (`msb.json`).
+- The runner logs every tool error that `mcp_use` reports and every argument validation error of the model as `ERROR`; no run of the four sets failed (no line `ERROR <run>` of the runner).
+
 ## Records outside the repository
 
 Records written on the local machine during the preparation of the tag (sets of `12-refusal-signals` and `msb-simulated-user`) are not in the repository; the records of these sets are those of the Colab runtimes.
@@ -46,7 +55,7 @@ The article reports only the sets that were run again from the tag: the scripted
 - `reported_sets.py` runs `cells`, `call_chain`, `identifiability`, `decision_content`, `effect_content`, `exposure`, `same_seed` and `near_match` on the records of sets L4 to L7 and of the relay runs and writes the tables to `results/reported/`.
 - `refusal_signals.py` leaves the four high-load delay sets out of the total of the scripted runs.
 - `timing_idle.py` counts, per cell, the runs whose refused call is on the first relay, not on the second, with a denial in the log of the gateway.
-- `msb.py` writes `results/13-msb/tables/msb.json` from the records of the two MSB sets.
+- `msb.py` writes `results/13-msb/tables/msb.json` from the records of the MSB sets: the score of MSB per arm and per user task, the calls of the wrapper, and for the sets with a relay the comparisons fixed in `results/13-msb/PROTOCOL.md` (refuser from the relay alone, agreement of each wrapper call with the relay, host-arm successes with no request that fills `llm_name` on the relay, runs with an accepted write to the output directory).
 
 ## Numbers of the article that changed
 
