@@ -163,7 +163,7 @@ def backends():
         start(f"{gcmd} web", "/tmp/gitea.log")
         wait_port(3000)
         tok = sh(f"{gcmd} admin user generate-access-token --username labadmin --token-name t{int(time.time())} "
-                 f"--scopes all --raw")
+                 f"--scopes all --raw").splitlines()[-1].strip()
         req = urllib.request.Request("http://127.0.0.1:3000/api/v1/user/repos", method="POST",
                                      data=json.dumps({"name": "notes", "auto_init": True}).encode(),
                                      headers={"Authorization": f"token {tok}", "Content-Type": "application/json"})
