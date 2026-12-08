@@ -440,6 +440,7 @@ def main():
     out = WORK / "results/14-third-party-policy/check"
     (out / "raw").mkdir(parents=True, exist_ok=True)
     cfg = {"name": "check", "timeout": 30, "versions": V, "servers": specs(b)}
+    Path("/content/check-config.json").write_text(json.dumps(cfg))
     (out / "config.json").write_text(json.dumps(cfg, indent=1).replace(b["gitea_token"] if len(b["gitea_token"]) > 10 else "\0", "<token>"))
     env = dict(os.environ, PATH=os.environ["PATH"])
     r = subprocess.run([str(VENV / "bin/python"), "-c",
@@ -451,7 +452,7 @@ def main():
                         "  rec['policy']=s.get('policy'); open(f'{out}/raw/{n}.json','w').write(json.dumps(rec,indent=1,default=str))\n"
                         "  print(n, rec.get('error',''), [(c['id'], c['outcome']['type'], c['outcome'].get('is_error'), "
                         "c['outcome'].get('code'), c['outcome'].get('text','')[:90]) for c in rec['calls']], flush=True)",
-                        str(WORK / "code/lab"), str(out / "config.json"), str(out)], env=env, text=True)
+                        str(WORK / "code/lab"), "/content/check-config.json", str(out)], env=env, text=True)
     (out / "setup_log.json").write_text(json.dumps(LOG, indent=1).replace(b["gitea_token"] if len(b["gitea_token"]) > 10 else "\0", "<token>"))
     sh(f"cd {WORK} && tar -czf /content/policy-check.tgz results/14-third-party-policy/check")
     print("done: download /content/policy-check.tgz")
