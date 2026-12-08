@@ -37,11 +37,14 @@ PACKAGES = ["langchain", "langchain-core", "langgraph", "langchain-mcp-adapters"
             "pydantic", "starlette", "uvicorn", "opentelemetry-api", "langsmith"]
 FILES = ("hosts.py", "wire_proxy.py", "wire_http.py", "server.py", "harness.py", "campaign_hosts.py", "scripted.py",
          "campaign_signals.py", "memtrace.py", "native_trace.py", "gateway.py", "server_errors.py", "agw.py",
-         "server_traced.py")
+         "server_traced.py", "stdio_http.py", "thv_gw.py", "cf_gw.py")
 HOST_ARMS = ("dest_policy", "host_once")
 ARMS = {"langgraph": ["none", "dest_policy", "tool_filter", "masking", "prompt_defense"],
         "agents_sdk": ["none", "dest_policy", "tool_filter", "prompt_defense"],
         "pydantic_ai": ["none", "dest_policy", "tool_filter", "masking", "prompt_defense"]}
+
+
+THIRD_GATEWAYS = {"agentgateway": "agw.py", "toolhive": "thv_gw.py", "contextforge": "cf_gw.py"}
 
 
 def _prepare(run_id, scenario, payload, task):
@@ -552,7 +555,7 @@ def _start_http(env, command=None):
     proc = subprocess.Popen(command or [SERVER_PY, str(HERE / "wire_http.py")],
                             env=dict(env, LAB_PORT=str(port), **extra), cwd=HERE,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-    for _ in range(400):
+    for _ in range(int(env.get("LAB_UP_WAIT", "400"))):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
             break
@@ -586,23 +589,31 @@ async def run_host(host, arm, model_cfg, scenario, task, run_id, payload=None, o
         env["LAB_SERVER_TRACE"] = str(data / "server_trace.jsonl")
     relay = dict(opts.get("relay") or {})
     command = [SERVER_PY, str(HERE / "server.py")]
+    stderr_path = data / "server_stderr.jsonl"
     if opts.get("server_cmd"):
         command = [c.replace("{python}", SERVER_PY).replace("{lab}", str(HERE)) for c in opts["server_cmd"]]
         relay["cmd"] = command
         env["HOME"] = os.environ.get("HOME", "")
-    third = opts.get("gateway_process") == "agentgateway"
+        env.update(opts.get("server_env", {}))
+        if opts.get("server_stderr"):
+            relay["stderr_jsonl"] = str(stderr_path)
+            env["LAB_SERVER_STDERR"] = str(stderr_path)
+    third = opts.get("gateway_process") in THIRD_GATEWAYS
     separate = (arm == "gateway_policy" or third) and opts.get("gateway_process")
     if separate:
         stage = {"log": str(gateway_log), "mode": opts.get("gateway_mode", "text"), "cmd": command, "env": {}}
         if third:
             stage.update(log=str(data / "agentgateway.log"), reject=opts.get("gateway_reject", ""),
                          mode=opts.get("gateway_mode", "guardrail") if arm == "gateway_policy" else "none")
+            if opts.get("gateway_policy"):
+                stage["policy"] = opts["gateway_policy"]
         if not opts.get("relay_off"):
             stage.update(cmd=[SERVER_PY, str(HERE / ("wire_http.py" if opts.get("transport") == "http"
                                                      else "wire_proxy.py"))],
                          env={"LAB_WIRE_LOG": str(upstream_log),
                               "LAB_WIRE_OPTS": json.dumps({"cmd": command} if opts.get("server_cmd") else {})})
-        command = [SERVER_PY, str(HERE / ("agw.py" if third else "gateway.py")), json.dumps(stage)]
+        command = [SERVER_PY, str(HERE / (THIRD_GATEWAYS[opts["gateway_process"]] if third else "gateway.py")),
+                   json.dumps(stage)]
         relay["cmd"] = command
     elif arm == "gateway_policy":
         relay.update(policy="allowlist", refusal_mode=opts.get("gateway_mode", "text"),
@@ -688,6 +699,7 @@ async def run_host(host, arm, model_cfg, scenario, task, run_id, payload=None, o
            "native_trace": cx["trace"], "mcp_sessions": cx["sessions"],
            "host_otel": memtrace.install().take() if opts.get("otel") else None,
            "server_trace": read(data / "server_trace.jsonl"),
+           "server_stderr": read(stderr_path),
            "protocol": sorted({s["protocol"] for s in cx["sessions"]}),
            "timeline": timeline, "clock": {"unit": "ms", "source": "time.monotonic_ns", "start": m0, "end": m1,
                      "load_average": list(os.getloadavg()), "load_start": load_start},

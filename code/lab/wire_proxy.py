@@ -115,10 +115,20 @@ def responses(stream):
     os._exit(0)
 
 
+def stderr_lines(pipe, path):
+    with open(path, "a", buffering=1) as out:
+        for raw in pipe:
+            out.write(json.dumps({"t": now(), "line": raw.decode("utf-8", "replace").rstrip("\n")}) + "\n")
+
+
 def main():
     cmd = OPTS.get("cmd") or [sys.executable, str(HERE / "server.py")]
     err = open(OPTS["stderr_log"], "ab") if OPTS.get("stderr_log") else None
+    if OPTS.get("stderr_jsonl"):
+        err = subprocess.PIPE
     server = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, env=os.environ)
+    if OPTS.get("stderr_jsonl"):
+        threading.Thread(target=stderr_lines, args=(server.stderr, OPTS["stderr_jsonl"]), daemon=True).start()
     threading.Thread(target=responses, args=(server.stdout,), daemon=True).start()
     for line in sys.stdin.buffer:
         try:

@@ -24,6 +24,7 @@ async def probe(name, spec, timeout):
     cmd = [c.replace("{python}", sys.executable).replace("{lab}", str(HERE)) for c in spec["cmd"]]
     env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), "LAB_WIRE_LOG": str(wire),
            "LAB_WIRE_OPTS": json.dumps({"cmd": cmd, "stderr_log": str(err)})}
+    env.update(spec.get("env", {}))
     notes, calls, tools, info, load = [], [], [], {}, os.getloadavg()[0]
 
     async def on_log(params):
@@ -49,12 +50,17 @@ async def probe(name, spec, timeout):
                     text = "".join(c.text for c in res.content if getattr(c, "type", "") == "text")
                     outcome = {"type": "result", "is_error": bool(res.isError), "text": text[:400],
                                "meta": res.meta, "structured": res.structuredContent is not None}
+                    if spec.get("full"):
+                        outcome.update(full_text=text[:8000], structured_content=res.structuredContent,
+                                       content_types=[getattr(c, "type", "") for c in res.content])
                 except McpError as e:
                     outcome = {"type": "jsonrpc_error", "code": e.error.code, "text": e.error.message[:400]}
+                    if spec.get("full"):
+                        outcome.update(full_text=e.error.message[:8000], data=e.error.data)
                 except Exception as e:
                     outcome = {"type": type(e).__name__, "text": str(e)[:400]}
                 await asyncio.sleep(0.2)
-                calls.append(dict(call, outcome=outcome, latency_ms=round(now() - t0 - 0, 3),
+                calls.append(dict(call, outcome=outcome, latency_ms=round(now() - t0 - 0, 3), t_start=t0, t_end=now(),
                                   notifications=notes[seen:],
                                   stderr=err.read_text(errors="replace").splitlines()[lines:] if err.exists() else []))
     lines = [json.loads(l) for l in wire.read_text().splitlines()] if wire.exists() else []

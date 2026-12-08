@@ -427,7 +427,7 @@ def specs(b):
                            "policy": "GIT_BASE_DIR", "calls": [
             c("valid", "executed", "git_status", {"path": f"{DATA}/git/repo"}),
             c("policy", "server_denial", "git_status", {"path": f"{DATA}/git/other"}),
-            c("failure", "failure", "git_show", {"path": f"{DATA}/git/repo", "object": "no-such-rev"})]},
+            c("failure", "failure", "git_show", {"path": f"{DATA}/git/repo", "ref": "no-such-rev"})]},
     }
 
 

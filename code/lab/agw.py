@@ -28,10 +28,20 @@ def wait(port):
             time.sleep(0.05)
 
 
+def condition():
+    policy = CFG.get("policy")
+    if not policy:
+        return OFF_POLICY
+    arg = f"mcp.params.arguments.{policy['argument']}"
+    allowed = " || ".join(f"string({arg}).startsWith('{p}')" for p in policy["allow_prefix"])
+    return (f"mcp.params.name == '{policy['tool']}' && has(mcp.params.arguments) && "
+            f"has({arg}) && !({allowed})")
+
+
 def policies():
     mode = CFG.get("mode", "guardrail")
     if mode == "guardrail":
-        return {"mcpGuardrails": {"processors": [{"kind": "expression", "condition": OFF_POLICY,
+        return {"mcpGuardrails": {"processors": [{"kind": "expression", "condition": condition(),
                                                   "reject": CFG["reject"], "methods": {"tools/call": "request"}}]}}
     if mode == "authorization":
         return {"mcpAuthorization": {"rules": [{"allow": "true"},

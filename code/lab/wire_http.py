@@ -87,7 +87,7 @@ def main():
     server = subprocess.Popen(wp.OPTS.get("cmd") or [sys.executable, str(HERE / "server.py")],
                               env=dict(os.environ, LAB_TRANSPORT="http", LAB_PORT=str(UP_PORT)),
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    for _ in range(200):
+    for _ in range(int(os.environ.get("LAB_UP_WAIT", "200"))):
         try:
             socket.create_connection(("127.0.0.1", UP_PORT), timeout=0.2).close()
             break
