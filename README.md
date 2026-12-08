@@ -1,6 +1,6 @@
 # MCP-VulnLab
 
-Code and data of *Same Score, Different Refuser: Evidence-Chain Testing of Refusal Attribution in MCP Agents*.
+Code and data of *Who Stopped the Attack? Misattributed Refusals in Security Testing of MCP Agents*.
 
 Every run that the article reports was produced from the tag `paper-v34` with `code/rerun_all.sh` on Linux runtimes of Google Colab; `CHANGES_v34.md` lists the stages, their runtimes and environment records, and every deviation from one execution of the script.
 
