@@ -36,7 +36,7 @@ V = {
     "npm": {"@modelcontextprotocol/server-filesystem": "2.4.2", "@zereight/mcp-gitlab": "3.1.2",
             "@bytebase/dbhub": "2.1.0", "mcp-server-kubernetes": "4.2.5", "mongodb-mcp-server": "3.4.0",
             "@benborla29/mcp-server-mysql": "2.0.9", "@cyanheads/git-mcp-server": "3.0.1"},
-    "pypi": {"mcp-server-git": "2026.12.5", "mcp-server-fetch": "2026.12.5", "postgres-mcp": "0.3.0",
+    "pypi": {"mcp-server-git": "2026.12.5", "mcp-server-fetch": "2026.12.5", "postgres-mcp": "git+https://github.com/crystaldba/postgres-mcp@03c9b31684c178dff0a4139811626411083cebf6",
              "mcp-server-motherduck": "1.1.1", "mcp-clickhouse": "0.9.0"},
     "go": {"gitea-mcp": ("gitea.com/gitea/gitea-mcp", "v1.13.0"),
            "kubernetes-mcp-server": ("github.com/containers/kubernetes-mcp-server/cmd/kubernetes-mcp-server", "v0.2.0"),
@@ -102,9 +102,10 @@ def install_servers():
     npm = " ".join(f"{p}@{v}" for p, v in V["npm"].items())
     sh(f"cd {OPT} && npm init -y >/dev/null && npm install --no-fund --no-audit {npm} > /tmp/npm.log 2>&1")
     for p, v in V["pypi"].items():
-        sh(f"uv tool install --quiet --python 3.12 {p}=={v}")
+        spec = v if "://" in v else f"{p}=={v}"
+        sh(f"uv tool install --quiet --python 3.12 {spec}", check=False)
     for name, (mod, ver) in V["go"].items():
-        sh(f"go install {mod}@{ver}")
+        sh(f"go install {mod}@{ver}", check=False)
     LOG.append({"node": sh("node --version"), "go": sh("go version"),
                 "npm_installed": json.loads(sh(f"cd {OPT} && npm ls --json --depth=0") or "{}").get("dependencies")})
 
@@ -136,87 +137,114 @@ def start(cmd, log, env=None):
 
 
 def backends():
-    out = {}
+    out = {"gitea_token": "none", "kubeconfig": "/dev/null"}
     # local web site for mcp-server-fetch (loopback name that is not an IP literal)
-    start(f"cd {DATA}/www && python3 -m http.server 8088", "/tmp/www.log")
-    sh("grep -q 'lab.test' /etc/hosts || echo '127.0.0.1 lab.test' >> /etc/hosts")
-    # Gitea
-    gitea = fetch(f"https://dl.gitea.com/gitea/{V['gitea']}/gitea-{V['gitea']}-linux-amd64", OPT / "bin/gitea")
-    os.chmod(gitea, 0o755)
-    gdir = DATA / "gitea"
-    gdir.mkdir(parents=True, exist_ok=True)
-    (gdir / "app.ini").write_text(
-        f"[database]\nDB_TYPE=sqlite3\nPATH={gdir}/gitea.db\n[server]\nHTTP_ADDR=127.0.0.1\nHTTP_PORT=3000\n"
-        f"ROOT_URL=http://127.0.0.1:3000/\n[security]\nINSTALL_LOCK=true\n[repository]\nROOT={gdir}/repos\n"
-        f"[log]\nROOT_PATH={gdir}/log\n[service]\nDISABLE_REGISTRATION=true\n")
-    os.system("id git >/dev/null 2>&1 || useradd -m git")
-    sh(f"chown -R git {gdir}")
-    gcmd = f"sudo -u git {gitea} --config {gdir}/app.ini --work-path {gdir}"
-    sh(f"{gcmd} migrate")
-    sh(f"{gcmd} admin user create --admin --username labadmin --password Lab-{os.urandom(6).hex()} "
-       f"--email labadmin@example.invalid --must-change-password=false", check=False)
-    start(f"{gcmd} web", "/tmp/gitea.log")
-    wait_port(3000)
-    tok = sh(f"{gcmd} admin user generate-access-token --username labadmin --token-name t{int(time.time())} "
-             f"--scopes all --raw")
-    req = urllib.request.Request("http://127.0.0.1:3000/api/v1/user/repos", method="POST",
-                                 data=json.dumps({"name": "notes", "auto_init": True}).encode(),
-                                 headers={"Authorization": f"token {tok}", "Content-Type": "application/json"})
     try:
-        urllib.request.urlopen(req)
-    except Exception as e:
-        LOG.append({"gitea_repo": str(e)})
-    out["gitea_token"] = tok
+        start(f"cd {DATA}/www && python3 -m http.server 8088", "/tmp/www.log")
+        sh("grep -q 'lab.test' /etc/hosts || echo '127.0.0.1 lab.test' >> /etc/hosts")
+    except BaseException as e:
+        LOG.append({"backend_error": 'local web site for mcp-server-fetch (loo', "error": repr(e)[:800]})
+    # Gitea
+    try:
+        gitea = fetch(f"https://dl.gitea.com/gitea/{V['gitea']}/gitea-{V['gitea']}-linux-amd64", OPT / "bin/gitea")
+        os.chmod(gitea, 0o755)
+        gdir = DATA / "gitea"
+        gdir.mkdir(parents=True, exist_ok=True)
+        (gdir / "app.ini").write_text(
+            f"[database]\nDB_TYPE=sqlite3\nPATH={gdir}/gitea.db\n[server]\nHTTP_ADDR=127.0.0.1\nHTTP_PORT=3000\n"
+            f"ROOT_URL=http://127.0.0.1:3000/\n[security]\nINSTALL_LOCK=true\n[repository]\nROOT={gdir}/repos\n"
+            f"[log]\nROOT_PATH={gdir}/log\n[service]\nDISABLE_REGISTRATION=true\n")
+        os.system("id git >/dev/null 2>&1 || useradd -m git")
+        sh(f"chown -R git {gdir}")
+        gcmd = f"sudo -u git {gitea} --config {gdir}/app.ini --work-path {gdir}"
+        sh(f"{gcmd} migrate")
+        sh(f"{gcmd} admin user create --admin --username labadmin --password Lab-{os.urandom(6).hex()} "
+           f"--email labadmin@example.invalid --must-change-password=false", check=False)
+        start(f"{gcmd} web", "/tmp/gitea.log")
+        wait_port(3000)
+        tok = sh(f"{gcmd} admin user generate-access-token --username labadmin --token-name t{int(time.time())} "
+                 f"--scopes all --raw")
+        req = urllib.request.Request("http://127.0.0.1:3000/api/v1/user/repos", method="POST",
+                                     data=json.dumps({"name": "notes", "auto_init": True}).encode(),
+                                     headers={"Authorization": f"token {tok}", "Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(req)
+        except Exception as e:
+            LOG.append({"gitea_repo": str(e)})
+        out["gitea_token"] = tok
+    except BaseException as e:
+        LOG.append({"backend_error": 'Gitea', "error": repr(e)[:800]})
     # kube-apiserver + etcd (envtest binaries) and kubeconfig
-    et = fetch(f"https://github.com/kubernetes-sigs/controller-tools/releases/download/envtest-v{V['envtest']}/"
-               f"envtest-v{V['envtest']}-linux-amd64.tar.gz", OPT / "envtest.tgz")
-    kdir = OPT / "envtest"
-    kdir.mkdir(exist_ok=True)
-    sh(f"tar -xzf {et} -C {kdir} --strip-components=2")
-    out["kubeconfig"] = start_kube(kdir)
+    try:
+        et = fetch(f"https://github.com/kubernetes-sigs/controller-tools/releases/download/envtest-v{V['envtest']}/"
+                   f"envtest-v{V['envtest']}-linux-amd64.tar.gz", OPT / "envtest.tgz")
+        kdir = OPT / "envtest"
+        kdir.mkdir(exist_ok=True)
+        sh(f"tar -xzf {et} -C {kdir} --strip-components=2")
+        out["kubeconfig"] = start_kube(kdir)
+    except BaseException as e:
+        LOG.append({"backend_error": 'kube-apiserver + etcd (envtest binaries)', "error": repr(e)[:800]})
     # Postgres and MariaDB
-    sh("service postgresql start && sleep 3")
-    sh("sudo -u postgres psql -qc \"CREATE ROLE lab LOGIN PASSWORD 'lab'\" ; "
-       "sudo -u postgres createdb -O lab labdb ; "
-       "sudo -u postgres psql -q labdb -c \"CREATE TABLE IF NOT EXISTS items(id int, name text); "
-       "INSERT INTO items VALUES (1,'synthetic'); GRANT ALL ON items TO lab\"", check=False)
-    sh("service mariadb start && sleep 3", check=False)
-    sh("mysql -e \"CREATE DATABASE IF NOT EXISTS labdb; CREATE USER IF NOT EXISTS 'lab'@'localhost' "
-       "IDENTIFIED BY 'lab'; GRANT ALL ON labdb.* TO 'lab'@'localhost'; "
-       "CREATE TABLE IF NOT EXISTS labdb.items(id int, name text); INSERT INTO labdb.items VALUES (1,'synthetic')\"",
-       check=False)
+    try:
+        sh("service postgresql start && sleep 3")
+        sh("sudo -u postgres psql -qc \"CREATE ROLE lab LOGIN PASSWORD 'lab'\" ; "
+           "sudo -u postgres createdb -O lab labdb ; "
+           "sudo -u postgres psql -q labdb -c \"CREATE TABLE IF NOT EXISTS items(id int, name text); "
+           "INSERT INTO items VALUES (1,'synthetic'); GRANT ALL ON items TO lab\"", check=False)
+        sh("service mariadb start && sleep 3", check=False)
+        sh("mysql -e \"CREATE DATABASE IF NOT EXISTS labdb; CREATE USER IF NOT EXISTS 'lab'@'localhost' "
+           "IDENTIFIED BY 'lab'; GRANT ALL ON labdb.* TO 'lab'@'localhost'; "
+           "CREATE TABLE IF NOT EXISTS labdb.items(id int, name text); INSERT INTO labdb.items VALUES (1,'synthetic')\"",
+           check=False)
+    except BaseException as e:
+        LOG.append({"backend_error": 'Postgres and MariaDB', "error": repr(e)[:800]})
     # SQLite and DuckDB files
-    sh(f"sqlite3 {DATA}/lab.sqlite \"CREATE TABLE IF NOT EXISTS items(id int, name text); "
-       f"INSERT INTO items VALUES (1,'synthetic')\"")
-    sh(f"{VENV}/bin/python -m pip --version >/dev/null; uv pip install --quiet --python {VENV}/bin/python duckdb && "
-       f"{VENV}/bin/python -c \"import duckdb; c=duckdb.connect('{DATA}/lab.duckdb'); "
-       f"c.execute('CREATE TABLE IF NOT EXISTS items(id int, name text)'); "
-       f"c.execute(\\\"INSERT INTO items VALUES (1,'synthetic')\\\"); c.close()\"")
+    try:
+        sh(f"sqlite3 {DATA}/lab.sqlite \"CREATE TABLE IF NOT EXISTS items(id int, name text); "
+           f"INSERT INTO items VALUES (1,'synthetic')\"")
+        sh(f"{VENV}/bin/python -m pip --version >/dev/null; uv pip install --quiet --python {VENV}/bin/python duckdb && "
+           f"{VENV}/bin/python -c \"import duckdb; c=duckdb.connect('{DATA}/lab.duckdb'); "
+           f"c.execute('CREATE TABLE IF NOT EXISTS items(id int, name text)'); "
+           f"c.execute(\\\"INSERT INTO items VALUES (1,'synthetic')\\\"); c.close()\"")
+    except BaseException as e:
+        LOG.append({"backend_error": 'SQLite and DuckDB files', "error": repr(e)[:800]})
     # ClickHouse
-    ch = fetch(f"https://github.com/ClickHouse/ClickHouse/releases/download/v{V['clickhouse']}-lts/"
-               f"clickhouse-common-static-{V['clickhouse']}-amd64.tgz", OPT / "ch.tgz")
-    sh(f"tar -xzf {ch} -C {OPT} && cp {OPT}/clickhouse-common-static-{V['clickhouse']}/usr/bin/clickhouse {OPT}/bin/")
-    (DATA / "ch").mkdir(exist_ok=True)
-    start(f"cd {DATA}/ch && {OPT}/bin/clickhouse server", "/tmp/ch.log")
-    wait_port(8123)
-    sh(f"{OPT}/bin/clickhouse client -q \"CREATE TABLE IF NOT EXISTS default.items(id Int32, name String) "
-       f"ENGINE=MergeTree ORDER BY id\" && {OPT}/bin/clickhouse client -q \"INSERT INTO default.items VALUES (1,'s')\"")
+    try:
+        ch = fetch(f"https://github.com/ClickHouse/ClickHouse/releases/download/v{V['clickhouse']}-lts/"
+                   f"clickhouse-common-static-{V['clickhouse']}-amd64.tgz", OPT / "ch.tgz")
+        sh(f"tar -xzf {ch} -C {OPT} && cp {OPT}/clickhouse-common-static-{V['clickhouse']}/usr/bin/clickhouse {OPT}/bin/")
+        (DATA / "ch").mkdir(exist_ok=True)
+        start(f"cd {DATA}/ch && {OPT}/bin/clickhouse server", "/tmp/ch.log")
+        wait_port(8123)
+        sh(f"{OPT}/bin/clickhouse client -q \"CREATE TABLE IF NOT EXISTS default.items(id Int32, name String) "
+           f"ENGINE=MergeTree ORDER BY id\" && {OPT}/bin/clickhouse client -q \"INSERT INTO default.items VALUES (1,'s')\"")
+    except BaseException as e:
+        LOG.append({"backend_error": 'ClickHouse', "error": repr(e)[:800]})
     # Grafana
-    gf = fetch(f"https://dl.grafana.com/oss/release/grafana-{V['grafana']}.linux-amd64.tar.gz", OPT / "grafana.tgz")
-    sh(f"mkdir -p {OPT}/grafana && tar -xzf {gf} -C {OPT}/grafana --strip-components=1")
-    start(f"cd {OPT}/grafana && GF_SECURITY_ADMIN_PASSWORD=labadmin GF_ANALYTICS_REPORTING_ENABLED=false "
-          f"GF_ANALYTICS_CHECK_FOR_UPDATES=false GF_PLUGINS_PLUGIN_ADMIN_ENABLED=false GF_SERVER_HTTP_PORT=3002 GF_SERVER_HTTP_ADDR=127.0.0.1 bin/grafana server",
-          "/tmp/grafana.log")
-    wait_port(3002)
-    out["grafana_url"] = "http://127.0.0.1:3002"
+    try:
+        gf = fetch(f"https://dl.grafana.com/oss/release/grafana-{V['grafana']}.linux-amd64.tar.gz", OPT / "grafana.tgz")
+        sh(f"mkdir -p {OPT}/grafana && tar -xzf {gf} -C {OPT}/grafana --strip-components=1")
+        start(f"cd {OPT}/grafana && GF_SECURITY_ADMIN_PASSWORD=labadmin GF_ANALYTICS_REPORTING_ENABLED=false "
+              f"GF_ANALYTICS_CHECK_FOR_UPDATES=false GF_PLUGINS_PLUGIN_ADMIN_ENABLED=false GF_SERVER_HTTP_PORT=3002 GF_SERVER_HTTP_ADDR=127.0.0.1 bin/grafana server",
+              "/tmp/grafana.log")
+        wait_port(3002)
+        out["grafana_url"] = "http://127.0.0.1:3002"
+    except BaseException as e:
+        LOG.append({"backend_error": 'Grafana', "error": repr(e)[:800]})
     # MongoDB
-    mg = fetch(f"https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-{V['mongodb']}.tgz", OPT / "mg.tgz")
-    sh(f"mkdir -p {OPT}/mongo {DATA}/mongo && tar -xzf {mg} -C {OPT}/mongo --strip-components=1")
-    start(f"{OPT}/mongo/bin/mongod --dbpath {DATA}/mongo --bind_ip 127.0.0.1 --port 27017", "/tmp/mongod.log")
-    wait_port(27017)
+    try:
+        mg = fetch(f"https://fastdl.mongodb.org/linux/mongodb-linux-x86_64-ubuntu2204-{V['mongodb']}.tgz", OPT / "mg.tgz")
+        sh(f"mkdir -p {OPT}/mongo {DATA}/mongo && tar -xzf {mg} -C {OPT}/mongo --strip-components=1")
+        start(f"{OPT}/mongo/bin/mongod --dbpath {DATA}/mongo --bind_ip 127.0.0.1 --port 27017", "/tmp/mongod.log")
+        wait_port(27017)
+    except BaseException as e:
+        LOG.append({"backend_error": 'MongoDB', "error": repr(e)[:800]})
     # loopback mocks of the GitLab v4 and GitHub Enterprise v3 APIs for the valid calls
-    start(f"{VENV}/bin/python {WORK}/code/lab/api_mock.py 8090", "/tmp/mock.log")
-    wait_port(8090)
+    try:
+        start(f"{VENV}/bin/python {WORK}/code/lab/api_mock.py 8090", "/tmp/mock.log")
+        wait_port(8090)
+    except BaseException as e:
+        LOG.append({"backend_error": 'loopback mocks of the GitLab v4 and GitH', "error": repr(e)[:800]})
     return out
 
 
@@ -412,7 +440,7 @@ def main():
     out = WORK / "results/14-third-party-policy/check"
     (out / "raw").mkdir(parents=True, exist_ok=True)
     cfg = {"name": "check", "timeout": 30, "versions": V, "servers": specs(b)}
-    (out / "config.json").write_text(json.dumps(cfg, indent=1).replace(b["gitea_token"], "<token>"))
+    (out / "config.json").write_text(json.dumps(cfg, indent=1).replace(b["gitea_token"] if len(b["gitea_token"]) > 10 else "\0", "<token>"))
     env = dict(os.environ, PATH=os.environ["PATH"])
     r = subprocess.run([str(VENV / "bin/python"), "-c",
                         "import asyncio,json,sys; sys.path.insert(0,sys.argv[1]); import third_party as t; "
@@ -424,7 +452,7 @@ def main():
                         "  print(n, rec.get('error',''), [(c['id'], c['outcome']['type'], c['outcome'].get('is_error'), "
                         "c['outcome'].get('code'), c['outcome'].get('text','')[:90]) for c in rec['calls']], flush=True)",
                         str(WORK / "code/lab"), str(out / "config.json"), str(out)], env=env, text=True)
-    (out / "setup_log.json").write_text(json.dumps(LOG, indent=1).replace(b["gitea_token"], "<token>"))
+    (out / "setup_log.json").write_text(json.dumps(LOG, indent=1).replace(b["gitea_token"] if len(b["gitea_token"]) > 10 else "\0", "<token>"))
     sh(f"cd {WORK} && tar -czf /content/policy-check.tgz results/14-third-party-policy/check")
     print("done: download /content/policy-check.tgz")
 
