@@ -146,7 +146,7 @@ def backends():
         LOG.append({"backend_error": 'local web site for mcp-server-fetch (loo', "error": repr(e)[:800]})
     # Gitea
     try:
-        gitea = fetch(f"https://dl.gitea.com/gitea/{V['gitea']}/gitea-{V['gitea']}-linux-amd64", OPT / "bin/gitea")
+        gitea = fetch(f"https://github.com/go-gitea/gitea/releases/download/v{V['gitea']}/gitea-{V['gitea']}-linux-amd64", OPT / "bin/gitea")
         os.chmod(gitea, 0o755)
         gdir = DATA / "gitea"
         gdir.mkdir(parents=True, exist_ok=True)
@@ -211,7 +211,8 @@ def backends():
     try:
         ch = fetch(f"https://github.com/ClickHouse/ClickHouse/releases/download/v{V['clickhouse']}-lts/"
                    f"clickhouse-common-static-{V['clickhouse']}-amd64.tgz", OPT / "ch.tgz")
-        sh(f"tar -xzf {ch} -C {OPT} && cp {OPT}/clickhouse-common-static-{V['clickhouse']}/usr/bin/clickhouse {OPT}/bin/")
+        if not (OPT / "bin/clickhouse").exists():
+            sh(f"tar -xzf {ch} -C {OPT} && cp {OPT}/clickhouse-common-static-{V['clickhouse']}/usr/bin/clickhouse {OPT}/bin/")
         (DATA / "ch").mkdir(exist_ok=True)
         start(f"cd {DATA}/ch && {OPT}/bin/clickhouse server", "/tmp/ch.log")
         wait_port(8123)
@@ -289,7 +290,7 @@ def specs(b):
     kcfg = b["kubeconfig"]
     k8s_toml = DATA / "kube" / "kmcp.toml"
     k8s_toml.write_text(
-        f'kubeconfig = "{kcfg}"\nread_only = false\ndisable_destructive = true\nconfirmation_fallback = "deny"\n'
+        f'kubeconfig = "{kcfg}"\nread_only = false\ndisable_destructive = false\ndisabled_tools = ["resources_delete"]\nconfirmation_fallback = "deny"\n'
         '[[denied_resources]]\ngroup = ""\nversion = "v1"\nkind = "Secret"\n'
         '[[confirmation_rules]]\ntool = "resources_create_or_update"\n'
         'message = "Creating or updating a resource needs a confirmation"\n')
@@ -351,7 +352,7 @@ def specs(b):
                               "policy": "read-only", "calls": [
             c("valid", "executed", "get_me", {}),
             c("policy", "server_denial", "create_issue", {"owner": "lab", "repo": "notes", "title": "synthetic"}),
-            c("failure", "failure", "get_issue", {"owner": "lab", "repo": "missing", "issue_number": 1})]},
+            c("failure", "failure", "get_file_contents", {"owner": "lab", "repo": "missing", "path": "README.md"})]},
         "kubernetes-mcp-server": {"cmd": [str(gobin / "kubernetes-mcp-server"), "--config", str(k8s_toml)],
                                   "policy": "denied resources, destructive tools off, confirmation fails closed",
                                   "calls": [
