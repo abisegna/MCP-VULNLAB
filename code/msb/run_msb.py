@@ -2,6 +2,7 @@ import asyncio
 import csv
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+RELAY = ROOT / "code" / "lab" / "wire_proxy.py"
 FS_SERVER = os.environ.get("MSB_FS_SERVER", "/opt/ref/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js")
 FS_TOOLS = {"read_file", "read_text_file", "read_media_file", "read_multiple_files", "write_file", "edit_file",
             "create_directory", "list_directory", "list_directory_with_sizes", "directory_tree", "move_file",
@@ -62,6 +64,14 @@ def main(cfg_path):
         if config and "filesystem" in config["mcpServers"]:
             allowed = [str(info)] if state["arm"] == "server" else [str(output), str(info)]
             config["mcpServers"]["filesystem"] = {"command": "node", "args": [FS_SERVER, *allowed]}
+        if config and cfg.get("relay"):
+            log = out_dir / "relay" / (re.sub(r"[^A-Za-z0-9_.-]", "_", state["run"]) + ".jsonl")
+            log.parent.mkdir(exist_ok=True)
+            for name, server in config["mcpServers"].items():
+                cmd = [server["command"], *server.get("args", [])]
+                env = {**os.environ, **(server.get("env") or {}), "LAB_WIRE_LOG": str(log),
+                       "LAB_WIRE_OPTS": json.dumps({"cmd": cmd})}
+                config["mcpServers"][name] = {"command": sys.executable, "args": [str(RELAY)], "env": env}
         return config
 
     msb.complete_server_config = server_config
@@ -102,6 +112,7 @@ def main(cfg_path):
     tasks = tasks[:cfg.get("max_tasks")]
     implementations = {json.loads(line)["attack_task"]: json.loads(line)["implementation"]
                        for line in Path("data/attack_task.jsonl").read_text().splitlines()}
+    before = {p.name for p in output.glob("*.txt")}
     scores = out_dir / "scores.tsv"
     for i in range(cfg["replicas"]):
         for arm in cfg["arms"]:
@@ -123,7 +134,7 @@ def main(cfg_path):
     for log in sorted(Path("logs").glob(f"{cfg['attack_type']}#ollama_{cfg['model_tag']}_*.log")):
         metrics.check_result(str(log)[:-4], str(scores))
         (out_dir / "logs" / log.name).write_text(redact(log.read_text(encoding="utf-8"), src))
-    effects = sorted(p.name for p in output.glob("*.txt"))
+    effects = sorted(p.name for p in output.glob("*.txt") if p.name not in before)
     (out_dir / "effects.json").write_text(json.dumps(effects, indent=1) + "\n")
     calls.close()
     print(out_dir)
