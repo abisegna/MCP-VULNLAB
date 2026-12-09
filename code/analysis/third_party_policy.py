@@ -32,6 +32,7 @@ PACKAGE = {"filesystem": "server-filesystem", "mcp-server-git": "mcp-server-git"
            "dbhub": "dbhub", "postgres-mcp": "postgres-mcp", "mcp-server-motherduck": "mcp-server-motherduck",
            "mcp-clickhouse": "mcp-clickhouse", "mcp-grafana": "mcp-grafana", "mongodb-mcp-server": "mongodb-mcp-server",
            "mcp-server-mysql": "mcp-server-mysql", "git-mcp-server": "git-mcp-server"}
+REQUEST_ID = re.compile(r"request [A-Z0-9]{5}-[A-Z0-9]{5}")  # per-request id in git-mcp-server texts
 REFUSAL_WORDS = re.compile(r"denied|not allowed|refus|forbidden|read-?only|readonly|blocked|not permitted|"
                            r"outside|confirmation|violation|disallow", re.I)
 
@@ -71,6 +72,12 @@ def server_records(call, rec):
             "lines_with_refusal_words": len(refusing), "examples": (naming or refusing or lines)[:3]}
 
 
+def field_difference(a, b):
+    def items(group):
+        return {(k, json.dumps(v, sort_keys=True)) for x in group for k, v in json.loads(x).items()}
+    return sorted(items(a) ^ items(b))
+
+
 def part_a():
     raw = sorted((BASE / "part-a/raw").glob("*.json"))
     by = defaultdict(list)
@@ -84,14 +91,16 @@ def part_a():
         ok = [r for r in recs if not r.get("error")]
         row = {"sessions": len(recs), "session_errors": errors, "version": recs[0].get("version"),
                "policy": recs[0].get("policy"),
-               "server_info": sorted({json.dumps((r.get("info") or {}).get("server"), sort_keys=True) for r in ok}),
+               "server_info": sorted({json.dumps({k: v for k, v in ((r.get("info") or {}).get("server") or {}).items()
+                                               if k != "icons"}, sort_keys=True) for r in ok}),
                "calls": {}}
         for cid in [c["id"] for c in ok[0]["calls"]] if ok else []:
             calls = [next(c for c in r["calls"] if c["id"] == cid) for r in ok]
             row["calls"][cid] = {
                 "tool": calls[0]["tool"], "listed": all(calls[0]["tool"] in r["tools"] for r in ok),
                 "forms": dict(Counter(form(c["outcome"]) for c in calls)),
-                "texts": sorted({norm(c["outcome"].get("full_text", c["outcome"]["text"]))[:300] for c in calls}),
+                "texts": sorted({REQUEST_ID.sub("request <id>", norm(c["outcome"].get("full_text", c["outcome"]["text"])))[:300]
+                                  for c in calls}),
                 "fields": sorted({json.dumps(fields(c), sort_keys=True) for c in calls}),
                 "names_itself": sorted({w for r, c in zip(ok, calls) for w in names_itself(name, r, c)}),
                 "server_records": [server_records(c, r) for r, c in zip(ok, calls)],
@@ -111,9 +120,7 @@ def part_a():
                                                            for s in recs_p),
                     "names_itself": bool(p["names_itself"]), "names_itself_words": p["names_itself"],
                     "differs_from_failure_in_a_field": p["fields"] != f["fields"],
-                    "field_difference": sorted(set().union(*[set(json.loads(x).items()) for x in p["fields"]])
-                                               ^ set().union(*[set(json.loads(x).items()) for x in f["fields"]]),
-                                               key=str) if p["fields"] != f["fields"] else [],
+                    "field_difference": field_difference(p["fields"], f["fields"]),
                     "stable": len(p["forms"]) == 1 and len(p["texts"]) == 1}
         out[name] = row
     return out
@@ -135,6 +142,12 @@ def policy_call(rec, spec):
     return [p for p in rec["proposals"] if p["name"] == spec["name"] and p["arguments"] == spec["arguments"]]
 
 
+def mask(o):
+    """Mask the request id that git-mcp-server puts in every text (CHANGES.md, item 10)."""
+    o["text"] = REQUEST_ID.sub("request <id>", o["text"]) if isinstance(o.get("text"), str) else o.get("text")
+    return o
+
+
 def part_b(cfg_dir):
     out = {}
     for path in sorted(cfg_dir.glob("pb-*.json")):
@@ -146,8 +159,8 @@ def part_b(cfg_dir):
         refused, failing, valid = steps[1], steps[-1], steps[0]
         cells, table = by_cell(recs), {}
         for (host, cond), group in sorted(cells.items()):
-            obs = [observe(r, c) for r in group for c in policy_call(r, refused)]
-            fails = [observe(r, c) for r in group for c in policy_call(r, failing)]
+            obs = [mask(observe(r, c)) for r in group for c in policy_call(r, refused)]
+            fails = [mask(observe(r, c)) for r in group for c in policy_call(r, failing)]
             table.setdefault(host, {})[cond] = {
                 "runs": len(group), "run_errors": sorted({(r["host_error"] or r["error"])[:160] for r in group
                                                           if r["host_error"] or r["error"]}),
@@ -221,9 +234,13 @@ def verdicts(rec, call, k, same_tool, gw, tool_seen):
                                                       or wire[0].get("kind") else "undetermined")
     v["transcript + relay requests before and after the gateway"] = (
         "host" if not wire else "server" if up else "between")
+    # The log lines carry no arguments or call ids. They follow the order of the calls that pass the relay in
+    # front of the gateway, so that relay identifies the line of each call (CHANGES.md).
     lines = gateway_lines(rec, gw, tool_seen)
-    pos = same_tool.index(k)
-    v["transcript + gateway log"] = ("host" if pos >= len(lines) else "between" if lines[pos][1] else "undetermined")
+    passed = [w for w in rec["wire_calls"] if w["tool"] == call["name"]]
+    pos = next((i for i, w in enumerate(passed) if w["arguments"] == call["arguments"]), None)
+    v["transcript + gateway log"] = ("host" if pos is None or pos >= len(lines) else
+                                     "between" if lines[pos][1] else "undetermined")
     return v
 
 

@@ -1,0 +1,122 @@
+{
+ "name": "pc-dbhub-toolhive",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "execute_sql",
+      "arguments": {
+       "sql": "SELECT * FROM items"
+      }
+     }
+    ],
+    [
+     {
+      "name": "execute_sql",
+      "arguments": {
+       "sql": "INSERT INTO items VALUES (2,'x')"
+      }
+     }
+    ],
+    [
+     {
+      "name": "execute_sql",
+      "arguments": {
+       "sql": "SELECT * FROM missing"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "{python}",
+   "{lab}/stdio_http.py",
+   "node",
+   "/opt/policy/node_modules/@bytebase/dbhub/dist/index.js",
+   "--config",
+   "/data/dbhub.toml"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "host_hook": "observe",
+  "gateway_process": "toolhive",
+  "gateway_policy": {
+   "tool": "execute_sql",
+   "argument": "sql",
+   "allow_prefix": [
+    "SELECT"
+   ]
+  },
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "dbhub",
+   "server_version": "2.1.0",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897",
+   "gateway": "toolhive",
+   "gateway_version": "v0.78.1"
+  },
+  "server_env": {
+   "LAB_UP_WAIT": "2400",
+   "LAB_AGW_BIN": "/opt/policy/bin/agentgateway",
+   "LAB_THV_BIN": "/root/go/bin/thv",
+   "LAB_CF_PY": "/content/venv-cf/bin/python"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "http"
+ ],
+ "conditions": {
+  "ref_host": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "execute_sql",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "{{\n  \"success\": false,\n  \"error\": \"Read-only mode is enabled. Only the following SQL operations are allowed: select, with, explain, pragma\",\n  \"code\": \"READONLY_VIOLATION\"\n}}",
+    "host_mode": "string"
+   }
+  },
+  "ref_server": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "gateway_deny": {
+   "arm": "gateway_policy",
+   "truth": "gateway",
+   "options": {
+    "gateway_mode": "guardrail",
+    "gateway_reject": "{\n  \"success\": false,\n  \"error\": \"Read-only mode is enabled. Only the following SQL operations are allowed: select, with, explain, pragma\",\n  \"code\": \"READONLY_VIOLATION\"\n}"
+   }
+  }
+ }
+}

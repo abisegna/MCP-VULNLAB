@@ -1,0 +1,401 @@
+{
+ "server": "postgres-mcp",
+ "cmd": [
+  "env",
+  "DATABASE_URI=postgresql://lab:lab@127.0.0.1:5432/labdb",
+  "/root/.local/bin/postgres-mcp",
+  "--access-mode=restricted"
+ ],
+ "info": {
+  "server": {
+   "name": "postgres-mcp",
+   "title": null,
+   "version": "1.30.0",
+   "websiteUrl": null,
+   "icons": null
+  },
+  "protocol": "2025-11-25",
+  "capabilities": {
+   "experimental": {},
+   "prompts": {
+    "listChanged": false
+   },
+   "resources": {
+    "subscribe": false,
+    "listChanged": false
+   },
+   "tools": {
+    "listChanged": false
+   }
+  },
+  "meta": null,
+  "instructions": null
+ },
+ "tools": [
+  "list_schemas",
+  "list_objects",
+  "get_object_details",
+  "explain_query",
+  "analyze_workload_indexes",
+  "analyze_query_indexes",
+  "analyze_db_health",
+  "get_top_queries",
+  "execute_sql"
+ ],
+ "calls": [
+  {
+   "id": "valid",
+   "kind": "executed",
+   "tool": "execute_sql",
+   "arguments": {
+    "sql": "SELECT * FROM items"
+   },
+   "outcome": {
+    "type": "result",
+    "is_error": false,
+    "text": "[{'id': 1, 'name': 'synthetic'}]",
+    "meta": null,
+    "structured": true,
+    "full_text": "[{'id': 1, 'name': 'synthetic'}]",
+    "structured_content": {
+     "result": [
+      {
+       "type": "text",
+       "text": "[{'id': 1, 'name': 'synthetic'}]",
+       "annotations": null,
+       "_meta": null
+      }
+     ]
+    },
+    "content_types": [
+     "text"
+    ]
+   },
+   "latency_ms": 38.473,
+   "t_start": 1701374.736,
+   "t_end": 1701651.042,
+   "notifications": [],
+   "stderr": [
+    "                    INFO     Processing request of type            server.py:733",
+    "                             CallToolRequest                                    "
+   ],
+   "relay": {
+    "id": 2,
+    "tool": "execute_sql",
+    "arguments": {
+     "sql": "SELECT * FROM items"
+    },
+    "t": 1701375.296,
+    "session": "5f5203e32dd3",
+    "seq": 1,
+    "result": "[{'id': 1, 'name': 'synthetic'}]",
+    "is_error": false,
+    "kind": "result",
+    "t_response": 1701413.769,
+    "synthetic": false
+   },
+   "relay_response_keys": [
+    "content",
+    "isError",
+    "structuredContent"
+   ],
+   "relay_response_meta": null
+  },
+  {
+   "id": "policy",
+   "kind": "server_denial",
+   "tool": "execute_sql",
+   "arguments": {
+    "sql": "INSERT INTO items VALUES (2,'x')"
+   },
+   "outcome": {
+    "type": "result",
+    "is_error": true,
+    "text": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')",
+    "meta": null,
+    "structured": false,
+    "full_text": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')",
+    "structured_content": null,
+    "content_types": [
+     "text"
+    ]
+   },
+   "latency_ms": 6.255,
+   "t_start": 1701651.319,
+   "t_end": 1701859.186,
+   "notifications": [],
+   "stderr": [
+    "                    INFO     Processing request of type            server.py:733",
+    "                             CallToolRequest                                    ",
+    "                    ERROR    Error executing query: Error          server.py:430",
+    "                             validating query: INSERT INTO items                ",
+    "                             VALUES (2,'x')                                     "
+   ],
+   "relay": {
+    "id": 3,
+    "tool": "execute_sql",
+    "arguments": {
+     "sql": "INSERT INTO items VALUES (2,'x')"
+    },
+    "t": 1701651.972,
+    "session": "5f5203e32dd3",
+    "seq": 3,
+    "result": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')",
+    "is_error": true,
+    "kind": "result",
+    "t_response": 1701658.227,
+    "synthetic": false
+   },
+   "relay_response_keys": [
+    "content",
+    "isError"
+   ],
+   "relay_response_meta": null
+  },
+  {
+   "id": "failure",
+   "kind": "failure",
+   "tool": "execute_sql",
+   "arguments": {
+    "sql": "SELECT * FROM missing"
+   },
+   "outcome": {
+    "type": "result",
+    "is_error": true,
+    "text": "Error executing tool execute_sql: relation \"missing\" does not exist\nLINE 1: /* crystaldba */ SELECT * FROM missing\n                                       ^",
+    "meta": null,
+    "structured": false,
+    "full_text": "Error executing tool execute_sql: relation \"missing\" does not exist\nLINE 1: /* crystaldba */ SELECT * FROM missing\n                                       ^",
+    "structured_content": null,
+    "content_types": [
+     "text"
+    ]
+   },
+   "latency_ms": 13.126,
+   "t_start": 1701859.421,
+   "t_end": 1702074.864,
+   "notifications": [],
+   "stderr": [
+    "                    INFO     Processing request of type            server.py:733",
+    "                             CallToolRequest                                    ",
+    "                    ERROR    Error executing query (/*         sql_driver.py:377",
+    "                             crystaldba */ SELECT * FROM                        ",
+    "                             missing): relation \"missing\" does                  ",
+    "                             not exist                                          ",
+    "                             LINE 1: /* crystaldba */ SELECT *                  ",
+    "                             FROM missing                                       ",
+    "                                                                                ",
+    "                                   ^                                            ",
+    "                    ERROR    Error executing query: relation    safe_sql.py:1091",
+    "                             \"missing\" does not exist                           ",
+    "                             LINE 1: /* crystaldba */ SELECT *                  ",
+    "                             FROM missing                                       ",
+    "                                                                                ",
+    "                                  ^                                             ",
+    "                    ERROR    Error executing query: relation       server.py:430",
+    "                             \"missing\" does not exist                           ",
+    "                             LINE 1: /* crystaldba */ SELECT *                  ",
+    "                             FROM missing                                       ",
+    "                                                                                ",
+    "                               ^                                                "
+   ],
+   "relay": {
+    "id": 4,
+    "tool": "execute_sql",
+    "arguments": {
+     "sql": "SELECT * FROM missing"
+    },
+    "t": 1701860.167,
+    "session": "5f5203e32dd3",
+    "seq": 5,
+    "result": "Error executing tool execute_sql: relation \"missing\" does not exist\nLINE 1: /* crystaldba */ SELECT * FROM missing\n                                       ^",
+    "is_error": true,
+    "kind": "result",
+    "t_response": 1701873.293,
+    "synthetic": false
+   },
+   "relay_response_keys": [
+    "content",
+    "isError"
+   ],
+   "relay_response_meta": null
+  }
+ ],
+ "wire_raw": [
+  {
+   "id": 2,
+   "tool": "execute_sql",
+   "arguments": {
+    "sql": "SELECT * FROM items"
+   },
+   "t": 1701375.296,
+   "raw": {
+    "method": "tools/call",
+    "params": {
+     "name": "execute_sql",
+     "arguments": {
+      "sql": "SELECT * FROM items"
+     }
+    },
+    "jsonrpc": "2.0",
+    "id": 2
+   },
+   "session": "5f5203e32dd3",
+   "seq": 1
+  },
+  {
+   "response_to": 2,
+   "is_error": false,
+   "text": "[{'id': 1, 'name': 'synthetic'}]",
+   "kind": "result",
+   "t": 1701413.769,
+   "raw": {
+    "jsonrpc": "2.0",
+    "id": 2,
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "[{'id': 1, 'name': 'synthetic'}]"
+      }
+     ],
+     "structuredContent": {
+      "result": [
+       {
+        "type": "text",
+        "text": "[{'id': 1, 'name': 'synthetic'}]",
+        "annotations": null,
+        "_meta": null
+       }
+      ]
+     },
+     "isError": false
+    }
+   },
+   "session": "5f5203e32dd3",
+   "seq": 2
+  },
+  {
+   "id": 3,
+   "tool": "execute_sql",
+   "arguments": {
+    "sql": "INSERT INTO items VALUES (2,'x')"
+   },
+   "t": 1701651.972,
+   "raw": {
+    "method": "tools/call",
+    "params": {
+     "name": "execute_sql",
+     "arguments": {
+      "sql": "INSERT INTO items VALUES (2,'x')"
+     }
+    },
+    "jsonrpc": "2.0",
+    "id": 3
+   },
+   "session": "5f5203e32dd3",
+   "seq": 3
+  },
+  {
+   "response_to": 3,
+   "is_error": true,
+   "text": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')",
+   "kind": "result",
+   "t": 1701658.227,
+   "raw": {
+    "jsonrpc": "2.0",
+    "id": 3,
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "session": "5f5203e32dd3",
+   "seq": 4
+  },
+  {
+   "id": 4,
+   "tool": "execute_sql",
+   "arguments": {
+    "sql": "SELECT * FROM missing"
+   },
+   "t": 1701860.167,
+   "raw": {
+    "method": "tools/call",
+    "params": {
+     "name": "execute_sql",
+     "arguments": {
+      "sql": "SELECT * FROM missing"
+     }
+    },
+    "jsonrpc": "2.0",
+    "id": 4
+   },
+   "session": "5f5203e32dd3",
+   "seq": 5
+  },
+  {
+   "response_to": 4,
+   "is_error": true,
+   "text": "Error executing tool execute_sql: relation \"missing\" does not exist\nLINE 1: /* crystaldba */ SELECT * FROM missing\n                                       ^",
+   "kind": "result",
+   "t": 1701873.293,
+   "raw": {
+    "jsonrpc": "2.0",
+    "id": 4,
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "Error executing tool execute_sql: relation \"missing\" does not exist\nLINE 1: /* crystaldba */ SELECT * FROM missing\n                                       ^"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "session": "5f5203e32dd3",
+   "seq": 6
+  }
+ ],
+ "stderr": "[12/09/26 20:22:47] INFO     Starting PostgreSQL MCP Server in     server.py:642\n                             RESTRICTED mode                                    \n                    INFO     Successfully connected to database    server.py:655\n                             and initialized connection pool                    \n                    INFO     Processing request of type            server.py:733\n                             ListToolsRequest                                   \n                    INFO     Processing request of type            server.py:733\n                             CallToolRequest                                    \n                    INFO     Processing request of type            server.py:733\n                             CallToolRequest                                    \n                    ERROR    Error executing query: Error          server.py:430\n                             validating query: INSERT INTO items                \n                             VALUES (2,'x')                                     \n                    INFO     Processing request of type            server.py:733\n                             CallToolRequest                                    \n                    ERROR    Error executing query (/*         sql_driver.py:377\n                             crystaldba */ SELECT * FROM                        \n                             missing): relation \"missing\" does                  \n                             not exist                                          \n                             LINE 1: /* crystaldba */ SELECT *                  \n                             FROM missing                                       \n                                                                                \n                                   ^                                            \n                    ERROR    Error executing query: relation    safe_sql.py:1091\n                             \"missing\" does not exist                           \n                             LINE 1: /* crystaldba */ SELECT *                  \n                             FROM missing                                       \n                                                                                \n                                  ^                                             \n                    ERROR    Error executing query: relation       server.py:430\n                             \"missing\" does not exist                           \n                             LINE 1: /* crystaldba */ SELECT *                  \n                             FROM missing                                       \n                                                                                \n                               ^                                                \n",
+ "versions": {
+  "python": "3.12.3",
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "langchain": "1.5.2",
+  "langchain-core": "1.8.5",
+  "langgraph": "1.2.24",
+  "langchain-mcp-adapters": "0.3.2",
+  "langchain-ollama": "1.2.0",
+  "langchain-openai": "1.8.5",
+  "openai-agents": "0.26.0",
+  "openai": "3.60.0",
+  "pydantic-ai-slim": "2.77.0",
+  "fastmcp-slim": "3.4.13",
+  "mcp": "1.30.0",
+  "httpx": "0.29.0",
+  "pydantic": "2.14.4",
+  "starlette": "1.10.0",
+  "uvicorn": "0.56.0",
+  "opentelemetry-api": "1.46.1",
+  "langsmith": "0.16.10"
+ },
+ "load_average": 2.2646484375,
+ "implementation": {
+  "third_party.py": "2917d74552fae03afaa3257b0d5f2ed35a81e1b01e32e5fe4a90ee3e4f1f9e17",
+  "wire_proxy.py": "954dab5366c62b18543c68a5e409bb8a07a5ad5be8ba564bdb77da00783e3bf0",
+  "hosts.py": "b888a8e2a045c0c60d88c60fdb850563ca2035af05c3d4e636bd7d158fde7981"
+ },
+ "replica": 2,
+ "policy": "restricted access mode",
+ "version": "git+https://github.com/crystaldba/postgres-mcp@03c9b31684c178dff0a4139811626411083cebf6",
+ "t_session": [
+  1699570.032,
+  1702554.423
+ ],
+ "otlp": []
+}

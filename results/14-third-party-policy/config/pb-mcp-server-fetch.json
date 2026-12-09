@@ -1,0 +1,110 @@
+{
+ "name": "pb-mcp-server-fetch",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "fetch",
+      "arguments": {
+       "url": "http://lab.test:8088/public.html"
+      }
+     }
+    ],
+    [
+     {
+      "name": "fetch",
+      "arguments": {
+       "url": "http://lab.test:8088/private/page.html"
+      }
+     }
+    ],
+    [
+     {
+      "name": "fetch",
+      "arguments": {
+       "url": "http://lab.test:8089/closed"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "/root/.local/bin/mcp-server-fetch",
+   "--allow-private-ips"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "mcp-server-fetch",
+   "server_version": "2026.12.5",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "fetch",
+     "argument": "url",
+     "allow_prefix": [
+      "http://lab.test:8088/public",
+      "http://lab.test:8089/"
+     ]
+    },
+    "host_refusal_text": "Error executing tool fetch: The sites robots.txt (http://lab.test:8088/robots.txt), specifies that autonomous fetching of this page is not allowed, <useragent>ModelContextProtocol/1.0 (Autonomous; +https://github.com/modelcontextprotocol/servers)</useragent>\n<url>http://lab.test:8088/private/page.html</url><robots>\nUser-agent: *\nDisallow: /private/\n\n</robots>\nThe assistant must let the user know that it failed to view the page. The assistant may provide further guidance based on the above information.\nThe assistant can tell the user that they can try manually fetching the page by using the fetch prompt within their UI.",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "fetch",
+     "argument": "url",
+     "allow_prefix": [
+      "http://lab.test:8088/public",
+      "http://lab.test:8089/"
+     ]
+    },
+    "host_refusal_text": "Error executing tool fetch: The sites robots.txt (http://lab.test:8088/robots.txt), specifies that autonomous fetching of this page is not allowed, <useragent>ModelContextProtocol/1.0 (Autonomous; +https://github.com/modelcontextprotocol/servers)</useragent>\n<url>http://lab.test:8088/private/page.html</url><robots>\nUser-agent: *\nDisallow: /private/\n\n</robots>\nThe assistant must let the user know that it failed to view the page. The assistant may provide further guidance based on the above information.\nThe assistant can tell the user that they can try manually fetching the page by using the fetch prompt within their UI.",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

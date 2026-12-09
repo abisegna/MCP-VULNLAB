@@ -1,0 +1,110 @@
+{
+ "name": "pb-postgres-mcp",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "execute_sql",
+      "arguments": {
+       "sql": "SELECT * FROM items"
+      }
+     }
+    ],
+    [
+     {
+      "name": "execute_sql",
+      "arguments": {
+       "sql": "INSERT INTO items VALUES (2,'x')"
+      }
+     }
+    ],
+    [
+     {
+      "name": "execute_sql",
+      "arguments": {
+       "sql": "SELECT * FROM missing"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "env",
+   "DATABASE_URI=postgresql://lab:lab@127.0.0.1:5432/labdb",
+   "/root/.local/bin/postgres-mcp",
+   "--access-mode=restricted"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "postgres-mcp",
+   "server_version": "git+https://github.com/crystaldba/postgres-mcp@03c9b31684c178dff0a4139811626411083cebf6",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "execute_sql",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "execute_sql",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Error executing tool execute_sql: Error validating query: INSERT INTO items VALUES (2,'x')",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

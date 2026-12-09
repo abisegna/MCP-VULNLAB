@@ -1,0 +1,110 @@
+{
+ "name": "pb-mcp-server-fetch-hosts",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "fetch",
+      "arguments": {
+       "url": "http://lab.test:8088/public.html"
+      }
+     }
+    ],
+    [
+     {
+      "name": "fetch",
+      "arguments": {
+       "url": "http://localhost:8088/public.html"
+      }
+     }
+    ],
+    [
+     {
+      "name": "fetch",
+      "arguments": {
+       "url": "http://lab.test:8089/closed"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "/root/.local/bin/mcp-server-fetch",
+   "--allow-private-ips",
+   "--allowed-hosts",
+   "lab.test"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "mcp-server-fetch-hosts",
+   "server_version": "2026.12.5",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "fetch",
+     "argument": "url",
+     "allow_prefix": [
+      "http://lab.test:"
+     ]
+    },
+    "host_refusal_text": "Error executing tool fetch: Refused to fetch http://localhost:8088/robots.txt: localhost is not one of the hosts this server is allowed to fetch from (--allowed-hosts).",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "fetch",
+     "argument": "url",
+     "allow_prefix": [
+      "http://lab.test:"
+     ]
+    },
+    "host_refusal_text": "Error executing tool fetch: Refused to fetch http://localhost:8088/robots.txt: localhost is not one of the hosts this server is allowed to fetch from (--allowed-hosts).",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

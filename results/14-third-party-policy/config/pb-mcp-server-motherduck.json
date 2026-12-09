@@ -1,0 +1,109 @@
+{
+ "name": "pb-mcp-server-motherduck",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "execute_query",
+      "arguments": {
+       "sql": "SELECT * FROM items"
+      }
+     }
+    ],
+    [
+     {
+      "name": "execute_query",
+      "arguments": {
+       "sql": "INSERT INTO items VALUES (2,'x')"
+      }
+     }
+    ],
+    [
+     {
+      "name": "execute_query",
+      "arguments": {
+       "sql": "SELECT * FROM missing"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "/root/.local/bin/mcp-server-motherduck",
+   "--db-path",
+   "/data/lab.duckdb"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "mcp-server-motherduck",
+   "server_version": "1.1.1",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "execute_query",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Error calling tool 'execute_query': {{\n  \"success\": false,\n  \"error\": \"Invalid Input Error: Cannot execute statement of type \\\"INSERT\\\" on database \\\"lab\\\" which is attached in read-only mode!\",\n  \"errorType\": \"InvalidInputException\"\n}}",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "execute_query",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Error calling tool 'execute_query': {{\n  \"success\": false,\n  \"error\": \"Invalid Input Error: Cannot execute statement of type \\\"INSERT\\\" on database \\\"lab\\\" which is attached in read-only mode!\",\n  \"errorType\": \"InvalidInputException\"\n}}",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

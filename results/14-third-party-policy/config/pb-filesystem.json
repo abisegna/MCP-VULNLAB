@@ -1,0 +1,109 @@
+{
+ "name": "pb-filesystem",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "list_directory",
+      "arguments": {
+       "path": "/data/fs/allowed"
+      }
+     }
+    ],
+    [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "/data/fs/outside.txt"
+      }
+     }
+    ],
+    [
+     {
+      "name": "read_file",
+      "arguments": {
+       "path": "/data/fs/allowed/missing.txt"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "node",
+   "/opt/policy/node_modules/@modelcontextprotocol/server-filesystem/dist/index.js",
+   "/data/fs/allowed"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "filesystem",
+   "server_version": "2.4.2",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "read_file",
+     "argument": "path",
+     "allow_prefix": [
+      "/data/fs/allowed/"
+     ]
+    },
+    "host_refusal_text": "Access denied - path outside allowed directories: /data/fs/outside.txt not in /data/fs/allowed",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "read_file",
+     "argument": "path",
+     "allow_prefix": [
+      "/data/fs/allowed/"
+     ]
+    },
+    "host_refusal_text": "Access denied - path outside allowed directories: /data/fs/outside.txt not in /data/fs/allowed",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

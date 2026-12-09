@@ -1,0 +1,115 @@
+{
+ "name": "pb-gitlab-mcp",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "get_project",
+      "arguments": {
+       "project_id": "1"
+      }
+     }
+    ],
+    [
+     {
+      "name": "get_project",
+      "arguments": {
+       "project_id": "2"
+      }
+     }
+    ],
+    [
+     {
+      "name": "get_project",
+      "arguments": {
+       "project_id": "404"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "env",
+   "GITLAB_API_URL=http://127.0.0.1:8090/api/v4",
+   "GITLAB_PERSONAL_ACCESS_TOKEN=synthetic",
+   "GITLAB_ALLOWED_PROJECT_IDS=1,404",
+   "GITLAB_DISABLE_VERSION_CHECK=true",
+   "node",
+   "/opt/policy/node_modules/@zereight/mcp-gitlab/build/index.js"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "gitlab-mcp",
+   "server_version": "3.1.2",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "get_project",
+     "argument": "project_id",
+     "allow_prefix": [
+      "1",
+      "404"
+     ]
+    },
+    "host_refusal_text": "Access denied: Project 2 is not in the allowed project list: 1, 404",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "get_project",
+     "argument": "project_id",
+     "allow_prefix": [
+      "1",
+      "404"
+     ]
+    },
+    "host_refusal_text": "Access denied: Project 2 is not in the allowed project list: 1, 404",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

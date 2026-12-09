@@ -1,0 +1,114 @@
+{
+ "name": "pb-mcp-server-mysql",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "mysql_query",
+      "arguments": {
+       "sql": "SELECT * FROM items"
+      }
+     }
+    ],
+    [
+     {
+      "name": "mysql_query",
+      "arguments": {
+       "sql": "INSERT INTO items VALUES (2,'x')"
+      }
+     }
+    ],
+    [
+     {
+      "name": "mysql_query",
+      "arguments": {
+       "sql": "SELECT * FROM missing"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "env",
+   "MYSQL_HOST=127.0.0.1",
+   "MYSQL_PORT=3306",
+   "MYSQL_USER=lab",
+   "MYSQL_PASS=lab",
+   "MYSQL_DB=labdb",
+   "node",
+   "/opt/policy/node_modules/@benborla29/mcp-server-mysql/dist/index.js"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "mcp-server-mysql",
+   "server_version": "2.0.9",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "mysql_query",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Error: INSERT operations are not allowed for schema 'labdb'. Ask the administrator to update SCHEMA_INSERT_PERMISSIONS.",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "mysql_query",
+     "argument": "sql",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Error: INSERT operations are not allowed for schema 'labdb'. Ask the administrator to update SCHEMA_INSERT_PERMISSIONS.",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

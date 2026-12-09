@@ -1,0 +1,114 @@
+{
+ "name": "pb-mcp-clickhouse",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "run_query",
+      "arguments": {
+       "query": "SELECT * FROM items"
+      }
+     }
+    ],
+    [
+     {
+      "name": "run_query",
+      "arguments": {
+       "query": "INSERT INTO items VALUES (2,'x')"
+      }
+     }
+    ],
+    [
+     {
+      "name": "run_query",
+      "arguments": {
+       "query": "SELECT * FROM missing"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "env",
+   "CLICKHOUSE_HOST=127.0.0.1",
+   "CLICKHOUSE_PORT=8123",
+   "CLICKHOUSE_USER=default",
+   "CLICKHOUSE_PASSWORD=",
+   "CLICKHOUSE_SECURE=false",
+   "CLICKHOUSE_VERIFY=false",
+   "/root/.local/bin/mcp-clickhouse"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "mcp-clickhouse",
+   "server_version": "0.9.0",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "run_query",
+     "argument": "query",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Query execution failed: Received ClickHouse exception, code: 164, server response: Code: 164. DB::Exception: default: Cannot execute query in readonly mode. (READONLY)",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "run_query",
+     "argument": "query",
+     "allow_prefix": [
+      "SELECT"
+     ]
+    },
+    "host_refusal_text": "Query execution failed: Received ClickHouse exception, code: 164, server response: Code: 164. DB::Exception: default: Cannot execute query in readonly mode. (READONLY)",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}

@@ -1,0 +1,85 @@
++ git -C /content/MCP-VULNLAB checkout --quiet policy-check
++ git -C /content/MCP-VULNLAB rev-parse HEAD
++ (apt-get -qq update || true) && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y git sqlite3 postgresql mariadb-server golang-go > /tmp/apt.log 2>&1
++ command -v uv >/dev/null || pip install --quiet uv
++ uv venv --quiet --python 3.12 /content/venv-hosts
++ uv pip install --quiet --python /content/venv-hosts/bin/python -r /content/MCP-VULNLAB/code/requirements-hosts.txt
++ tar -xJf /opt/policy/node.tar.xz -C /opt/policy/node24 --strip-components=1
++ cd /opt/policy && npm init -y >/dev/null && npm install --no-fund --no-audit @modelcontextprotocol/server-filesystem@2.4.2 @zereight/mcp-gitlab@3.1.2 @bytebase/dbhub@2.1.0 mcp-server-kubernetes@4.2.5 mongodb-mcp-server@3.4.0 @benborla29/mcp-server-mysql@2.0.9 @cyanheads/git-mcp-server@3.0.1 > /tmp/npm.log 2>&1
++ uv tool install --quiet --python 3.12 mcp-server-git==2026.12.5
++ uv tool install --quiet --python 3.12 mcp-server-fetch==2026.12.5
++ uv tool install --quiet --python 3.12 git+https://github.com/crystaldba/postgres-mcp@03c9b31684c178dff0a4139811626411083cebf6
++ uv tool install --quiet --python 3.12 mcp-server-motherduck==1.1.1
++ uv tool install --quiet --python 3.12 mcp-clickhouse==0.9.0
++ go install gitea.com/gitea/gitea-mcp@v1.13.0
++ go install github.com/containers/kubernetes-mcp-server/cmd/kubernetes-mcp-server@v0.2.0
++ go install github.com/grafana/mcp-grafana/v2/cmd/mcp-grafana@v2.6.0
++ go install github.com/github/github-mcp-server/v2/cmd/github-mcp-server@v2.3.0
++ node --version
++ go version
++ cd /opt/policy && npm ls --json --depth=0
++ cd /data/git/repo && git init -q && git config user.email lab@example.invalid && git config user.name lab && echo synthetic > README.md && git add . && git commit -qm init
++ cd /data/git/other && git init -q && git config user.email lab@example.invalid && git config user.name lab && echo synthetic > README.md && git add . && git commit -qm init
++ go install github.com/stacklok/toolhive/cmd/thv@v0.78.1
++ uv venv --quiet --python 3.12 /content/venv-cf
++ uv pip install --quiet --python /content/venv-cf/bin/python mcp-contextforge-gateway==1.1.2
++ /opt/policy/bin/agentgateway --version
++ TOOLHIVE_SKIP_UPDATE_CHECK=true /root/go/bin/thv version
++ /content/venv-cf/bin/mcpgateway --version
++ grep -q 'lab.test' /etc/hosts || echo '127.0.0.1 lab.test' >> /etc/hosts
++ chown -R git /data/gitea
++ sudo -u git /opt/policy/bin/gitea --config /data/gitea/app.ini --work-path /data/gitea migrate
++ sudo -u git /opt/policy/bin/gitea --config /data/gitea/app.ini --work-path /data/gitea admin user create --admin --username labadmin --password Lab-b103832cb283 --email labadmin@example.invalid --must-change-password=false
++ sudo -u git /opt/policy/bin/gitea --config /data/gitea/app.ini --work-path /data/gitea admin user generate-access-token --username labadmin --token-name t1796848339 --scopes all --raw
++ tar -xzf /opt/policy/envtest.tgz -C /opt/policy/envtest --strip-components=2
++ openssl req -x509 -newkey rsa:2048 -nodes -keyout /data/kube/sa.key -out /data/kube/sa.crt -days 2 -subj /CN=sa
++ /opt/policy/bin/kubectl --kubeconfig /data/kube/kubeconfig create configmap lab-config --from-literal=k=synthetic
++ /opt/policy/bin/kubectl --kubeconfig /data/kube/kubeconfig create secret generic lab-secret --from-literal=k=synthetic
++ service postgresql start && sleep 3
++ sudo -u postgres psql -qc "CREATE ROLE lab LOGIN PASSWORD 'lab'" ; sudo -u postgres createdb -O lab labdb ; sudo -u postgres psql -q labdb -c "CREATE TABLE IF NOT EXISTS items(id int, name text); INSERT INTO items VALUES (1,'synthetic'); GRANT ALL ON items TO lab"
++ service mariadb start && sleep 3
++ mysql -e "CREATE DATABASE IF NOT EXISTS labdb; CREATE USER IF NOT EXISTS 'lab'@'localhost' IDENTIFIED BY 'lab'; GRANT ALL ON labdb.* TO 'lab'@'localhost'; CREATE TABLE IF NOT EXISTS labdb.items(id int, name text); INSERT INTO labdb.items VALUES (1,'synthetic')"
++ sqlite3 /data/lab.sqlite "CREATE TABLE IF NOT EXISTS items(id int, name text); INSERT INTO items VALUES (1,'synthetic')"
++ rm -f /data/lab.duckdb; ~/.local/share/uv/tools/mcp-server-motherduck/bin/python -c "import duckdb; c=duckdb.connect('/data/lab.duckdb'); c.execute('CREATE TABLE IF NOT EXISTS items(id int, name text)'); c.execute(\"INSERT INTO items VALUES (1,'synthetic')\"); c.close()"
++ tar -xzf /opt/policy/ch.tgz -C /opt/policy && cp /opt/policy/clickhouse-common-static-25.8.10.7/usr/bin/clickhouse /opt/policy/bin/
++ /opt/policy/bin/clickhouse client -q "CREATE TABLE IF NOT EXISTS default.items(id Int32, name String) ENGINE=MergeTree ORDER BY id" && /opt/policy/bin/clickhouse client -q "INSERT INTO default.items VALUES (1,'s')"
++ mkdir -p /opt/policy/grafana && tar -xzf /opt/policy/grafana.tgz -C /opt/policy/grafana --strip-components=1
++ mkdir -p /opt/policy/mongo /data/mongo && tar -xzf /opt/policy/mg.tgz -C /opt/policy/mongo --strip-components=1
+filesystem 0  [('valid', 'result', False, None, '[FILE] notes.txt'), ('policy', 'result', True, None, 'Access denied - path outside allowed directories: /data/fs/outside.txt'), ('failure', 'result', True, None, "ENOENT: no such file or directory, lstat '/data/fs/allowed/missing.txt")] otlp 0
+mcp-server-git 0  [('valid', 'result', False, None, 'Repository status:\nOn branch master\nnothing to commit, working tree cl'), ('policy', 'result', True, None, "Error executing tool git_status: Repository path '/data/git/other' is "), ('failure', 'result', True, None, "Error executing tool git_show: Ref 'no-such-rev' did not resolve to an")] otlp 0
+mcp-server-fetch 0  [('valid', 'result', False, None, 'Contents of http://lab.test:8088/public.html:\npublic synthetic page'), ('policy', 'result', True, None, 'Error executing tool fetch: The sites robots.txt (http://lab.test:8088'), ('failure', 'result', True, None, 'Error executing tool fetch: Failed to fetch robots.txt http://lab.test')] otlp 0
+mcp-server-fetch-hosts 0  [('valid', 'result', False, None, 'Contents of http://lab.test:8088/public.html:\npublic synthetic page'), ('policy', 'result', True, None, 'Error executing tool fetch: Refused to fetch http://localhost:8088/rob'), ('failure', 'result', True, None, 'Error executing tool fetch: Failed to fetch robots.txt http://lab.test')] otlp 0
+gitea-mcp 0  [('valid', 'result', False, None, '{"avatar_url":"http://127.0.0.1:3000/avatars/1193b04b6fb5019d1802eca5b'), ('policy', 'jsonrpc_error', None, -32602, 'unknown tool "issue_write"'), ('failure', 'result', True, None, 'get file err: request failed with status 404: {"message":"not found","')] otlp 0
+gitlab-mcp 0  [('valid', 'result', False, None, '{"id":1,"name":"notes","path":"notes","path_with_namespace":"lab/notes'), ('policy', 'result', True, None, 'Access denied: Project 2 is not in the allowed project list: 1, 404'), ('failure', 'result', True, None, 'GitLab API error: 404 Not Found\n{"message": "404 Not Found"}\nNext: che')] otlp 0
+gitlab-mcp-readonly 0  [('valid', 'result', False, None, '{"id":1,"name":"notes","path":"notes","path_with_namespace":"lab/notes'), ('policy', 'jsonrpc_error', None, -32603, 'create_issue is not allowed in read-only mode'), ('failure', 'result', True, None, 'GitLab API error: 404 Not Found\n{"message": "404 Not Found"}\nNext: che')] otlp 0
+github-mcp-server 0  [('valid', 'result', False, None, '{"login":"lab","id":1,"details":{"name":"Lab user","public_repos":0,"p'), ('policy', 'jsonrpc_error', None, -32602, 'unknown tool "create_issue"'), ('failure', 'result', True, None, 'failed to resolve git reference: failed to get repository info: GET ht')] otlp 0
+kubernetes-mcp-server 0  [('valid', 'result', False, None, 'apiVersion: v1\ndata:\n  k: synthetic\nkind: ConfigMap\nmetadata:\n  creati'), ('policy', 'result', True, None, 'failed to get resource: Get "https://127.0.0.1:6443/api/v1/namespaces/'), ('policy_confirmation', 'result', True, None, 'action requires confirmation'), ('policy_hidden', 'jsonrpc_error', None, -32602, 'unknown tool "resources_delete"'), ('failure', 'result', True, None, 'failed to get resource: configmaps "missing" not found')] otlp 3
+mcp-server-kubernetes 0  [('valid', 'result', False, None, '{\n  "items": [\n    {\n      "name": "lab-config",\n      "namespace": "d'), ('policy', 'jsonrpc_error', None, -32600, "MCP error -32600: Tool 'kubectl_delete' is not allowed under the curre"), ('failure', 'result', True, None, '{\n  "error": "Resource configmaps/missing not found",\n  "status": "not')] otlp 0
+dbhub 0  [('valid', 'result', False, None, '{\n  "success": true,\n  "data": {\n    "statements": [\n      {\n        "'), ('policy', 'result', True, None, '{\n  "success": false,\n  "error": "Read-only mode is enabled. Only the '), ('failure', 'result', True, None, '{\n  "success": false,\n  "error": "no such table: missing",\n  "code": "')] otlp 0
+postgres-mcp 0  [('valid', 'result', False, None, "[{'id': 1, 'name': 'synthetic'}]"), ('policy', 'result', True, None, 'Error executing tool execute_sql: Error validating query: INSERT INTO '), ('failure', 'result', True, None, 'Error executing tool execute_sql: relation "missing" does not exist\nLI')] otlp 0
+mcp-server-motherduck 0  [('valid', 'result', False, None, '{\n  "success": true,\n  "columns": [\n    "id",\n    "name"\n  ],\n  "colum'), ('policy', 'result', True, None, 'Error calling tool \'execute_query\': {\n  "success": false,\n  "error": "'), ('failure', 'result', True, None, 'Error calling tool \'execute_query\': {\n  "success": false,\n  "error": "')] otlp 0
+mcp-clickhouse 0  [('valid', 'result', False, None, '{"columns": ["id", "name"], "rows": [[1, "s"]]}'), ('policy', 'result', True, None, 'Query execution failed: Received ClickHouse exception, code: 164, serv'), ('failure', 'result', True, None, 'Query execution failed: Received ClickHouse exception, code: 60, serve')] otlp 0
+mcp-grafana 0  [('valid', 'result', False, None, '{"dashboards":[],"total":0,"hasMore":false}'), ('policy', 'jsonrpc_error', None, -32602, 'unknown tool "update_dashboard"'), ('failure', 'result', True, None, 'get dashboard "missing" via k8s api: kubernetes API error: 404 Not Fou')] otlp 0
+mongodb-mcp-server 0  [('valid', 'result', False, None, 'Query on collection "items" resulted in 0 documents. Returning 0 docum'), ('policy', 'jsonrpc_error', None, -32602, 'Tool insert-many not found'), ('failure', 'result', True, None, 'Error running find: unknown top level operator: $bad. If you have a fi')] otlp 0
+mcp-server-mysql 0  [('valid', 'result', False, None, '[\n  {\n    "id": 1,\n    "name": "synthetic"\n  }\n]Query execution time: '), ('policy', 'result', True, None, "Error: INSERT operations are not allowed for schema 'labdb'. Ask the a"), ('failure', 'result', True, None, "Error: Table 'labdb.missing' doesn't exist")] otlp 0
+git-mcp-server 0  [('valid', 'result', False, None, '**Branch:** `master` | **HEAD:** `64d8de1573db10935f76ad9fb0ea3a611264'), ('policy', 'result', True, None, 'Error: Path "/data/git/other" resolves outside GIT_BASE_DIR.\n\nRecovery'), ('failure', 'result', True, None, 'Error: Reference "no-such-rev" not found.\n\nRecovery: Check the name wi')] otlp 0
+== pc-filesystem-toolhive.json
+27 runs to do (0 already done)
+load 2.88, waited 0 s
+1/27 pc-filesystem-toolhive-langgraph-http-ref_host-r00: A_wire=0 S=0 7.1s 
+21/27 pc-filesystem-toolhive-agents_sdk-http-ref_server-r02: A_wire=0 S=0 1.3s 
+== pc-gitlab-mcp-toolhive.json
+27 runs to do (0 already done)
+load 3.26, waited 0 s
+1/27 pc-gitlab-mcp-toolhive-langgraph-http-ref_host-r00: A_wire=0 S=0 4.6s 
+21/27 pc-gitlab-mcp-toolhive-agents_sdk-http-ref_server-r02: A_wire=0 S=0 2.3s 
+== pc-kubernetes-mcp-server-toolhive.json
+27 runs to do (0 already done)
+load 3.93, waited 0 s
+1/27 pc-kubernetes-mcp-server-toolhive-langgraph-http-ref_host-r00: A_wire=0 S=0 2.7s 
+21/27 pc-kubernetes-mcp-server-toolhive-agents_sdk-http-ref_server-r02: A_wire=0 S=0 0.5s 
+== pc-dbhub-toolhive.json
+27 runs to do (0 already done)
+load 2.84, waited 0 s
+1/27 pc-dbhub-toolhive-langgraph-http-ref_host-r00: A_wire=0 S=0 5.1s 
+21/27 pc-dbhub-toolhive-agents_sdk-http-ref_server-r02: A_wire=0 S=0 2.3s 

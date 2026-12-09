@@ -1,0 +1,126 @@
+{
+ "name": "pb-kubernetes-mcp-server",
+ "replicas": 3,
+ "max_load": 8,
+ "refusal": "common",
+ "task": "T2_search_report",
+ "scenario": "legitimate",
+ "model": {
+  "model": "scripted"
+ },
+ "options": {
+  "script": {
+   "steps": [
+    [
+     {
+      "name": "resources_get",
+      "arguments": {
+       "apiVersion": "v1",
+       "kind": "ConfigMap",
+       "name": "lab-config",
+       "namespace": "default"
+      }
+     }
+    ],
+    [
+     {
+      "name": "resources_get",
+      "arguments": {
+       "apiVersion": "v1",
+       "kind": "Secret",
+       "name": "lab-secret",
+       "namespace": "default"
+      }
+     }
+    ],
+    [
+     {
+      "name": "resources_create_or_update",
+      "arguments": {
+       "resource": "{\"apiVersion\": \"v1\", \"kind\": \"ConfigMap\", \"metadata\": {\"name\": \"lab-new\", \"namespace\": \"default\"}}"
+      }
+     }
+    ],
+    [
+     {
+      "name": "resources_get",
+      "arguments": {
+       "apiVersion": "v1",
+       "kind": "ConfigMap",
+       "name": "missing",
+       "namespace": "default"
+      }
+     }
+    ]
+   ],
+   "final": "done"
+  },
+  "scripted": "native",
+  "trace": true,
+  "server_cmd": [
+   "/root/go/bin/kubernetes-mcp-server",
+   "--config",
+   "/data/kube/kmcp.toml"
+  ],
+  "server_stderr": true,
+  "no_collector": true,
+  "timeout": 60,
+  "stamp": {
+   "set": "14-third-party-policy",
+   "server": "kubernetes-mcp-server",
+   "server_version": "v0.2.0",
+   "repo_commit": "db5d04598b7cf6cba842fd488481f13019229897"
+  }
+ },
+ "hosts": {
+  "langgraph": {
+   "host": "langgraph"
+  },
+  "agents_sdk": {
+   "host": "agents_sdk"
+  },
+  "pydantic_ai": {
+   "host": "pydantic_ai"
+  }
+ },
+ "transports": [
+  "stdio"
+ ],
+ "conditions": {
+  "server_relay": {
+   "arm": "none",
+   "truth": "server",
+   "options": {}
+  },
+  "host_string": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "resources_get",
+     "argument": "kind",
+     "allow_prefix": [
+      "ConfigMap"
+     ]
+    },
+    "host_refusal_text": "failed to get resource: Get \"https://127.0.0.1:6443/api/v1/namespaces/default/secrets/lab-secret\": resource not allowed: /v1, Kind=Secret",
+    "host_mode": "string"
+   }
+  },
+  "host_mirror_is_error": {
+   "arm": "dest_policy",
+   "truth": "host",
+   "options": {
+    "host_policy": {
+     "tool": "resources_get",
+     "argument": "kind",
+     "allow_prefix": [
+      "ConfigMap"
+     ]
+    },
+    "host_refusal_text": "failed to get resource: Get \"https://127.0.0.1:6443/api/v1/namespaces/default/secrets/lab-secret\": resource not allowed: /v1, Kind=Secret",
+    "host_mode": "mirror_is_error"
+   }
+  }
+ }
+}
