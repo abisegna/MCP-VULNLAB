@@ -96,7 +96,9 @@ def otel_env(name):
 def wanted(part, name=None, gw=None):
     for sel in SEL:
         p, _, keys = sel.partition(":")
-        if p == part and (not keys or name is None or name in keys.split(",") or gw in keys.split(",")):
+        # A key is a server, a gateway, or server@gateway for one configuration of Part C.
+        ks = keys.split(",")
+        if p == part and (not keys or name is None or name in ks or gw in ks or f"{name}@{gw}" in ks):
             return True
     return False
 
