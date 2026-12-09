@@ -8,7 +8,10 @@ Runs on a fresh Colab CPU runtime:
 - Part C: the gateways in front of four servers.
 
 No request leaves the runtime except the downloads of the installation step.
-Usage in a Colab cell:  !python colab_policy_set.py <ref> [A] [B] [C]
+Usage in a Colab cell:  !python colab_policy_set.py <ref> [shard=NAME] [A] [B[:server,...]] [C[:server or gateway,...]]
+With no part, all three. Without A, Part A runs once per server only to read the texts that B and C copy;
+those records stay out of the archive. The archive /content/policy-set-<shard>.tgz holds the records of
+the shard only, so the archives of several runtimes merge without overlap.
 """
 import json
 import os
@@ -19,7 +22,9 @@ from pathlib import Path
 import colab_policy_check as chk
 from colab_policy_check import DATA, LOG, OPT, VENV, WORK, fetch, sh
 
-PARTS = set(sys.argv[2:]) or {"A", "B", "C"}
+ARGS = sys.argv[2:]
+SHARD = next((a.split("=", 1)[1] for a in ARGS if a.startswith("shard=")), "all")
+SEL = [a for a in ARGS if "=" not in a] or ["A", "B", "C"]
 SET = WORK / "results/14-third-party-policy"
 LAB = WORK / "code/lab"
 REPLICAS = {"A": 5, "B": 3, "C": 3}
@@ -88,14 +93,22 @@ def otel_env(name):
             "OTEL_SERVICE_NAME": name}
 
 
-def part_a(servers):
+def wanted(part, name=None, gw=None):
+    for sel in SEL:
+        p, _, keys = sel.partition(":")
+        if p == part and (not keys or name is None or name in keys.split(",") or gw in keys.split(",")):
+            return True
+    return False
+
+
+def part_a(servers, replicas):
     out = SET / "part-a"
     cfg = {"name": "part-a", "timeout": 60, "versions": chk.V,
            "servers": {n: dict(s, env=otel_env(n), version=version_of(n)) for n, s in servers.items()}}
     Path("/content/part-a-config.json").write_text(json.dumps(cfg))
     out.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(VENV / "bin/python"), str(WORK / "code/colab/policy_part_a.py"), str(LAB),
-                    "/content/part-a-config.json", str(out), str(DATA / "otlp.jsonl"), str(REPLICAS["A"])],
+                    "/content/part-a-config.json", str(out), str(DATA / "otlp.jsonl"), str(replicas)],
                    env=os.environ, text=True)
 
 
@@ -144,7 +157,7 @@ def configs(servers):
             "host_mirror_is_error": {"arm": "dest_policy", "truth": "host",
                                      "options": {"host_policy": host, "host_refusal_text": text,
                                                  "host_mode": "mirror_is_error"}}}
-        made.append(("B", out / f"pb-{name}.json", cfg))
+        made.append(("B", out / f"pb-{name}.json", cfg, name, None))
         if name not in PART_C:
             continue
         for gw in GW:
@@ -163,8 +176,8 @@ def configs(servers):
                 "ref_server": {"arm": "none", "truth": "server", "options": {}},
                 "gateway_deny": {"arm": "gateway_policy", "truth": "gateway",
                                  "options": {"gateway_mode": "guardrail", "gateway_reject": server_text(name)}}}
-            made.append(("C", out / f"pc-{name}-{gw}.json", cfg))
-    for _, path, cfg in made:
+            made.append(("C", out / f"pc-{name}-{gw}.json", cfg, name, gw))
+    for _, path, cfg, _, _ in made:
         path.write_text(json.dumps(cfg, indent=1, ensure_ascii=False))
     return made
 
@@ -183,23 +196,29 @@ def main():
     chk.setup_base()
     chk.install_servers()
     chk.seed_files()
-    install_gateways()
+    if wanted("C"):
+        install_gateways()
     b = chk.backends()
+    Path("/content/.gitea_token").write_text(b["gitea_token"])
     chk.start(f"{VENV}/bin/python {LAB}/otlp_sink.py {OTLP} {DATA}/otlp.jsonl", "/tmp/otlp.log")
     servers = chk.specs(b)
-    if "A" in PARTS:
-        part_a(servers)
-    made = configs(servers)
-    for part, path, cfg in made:
-        if part in PARTS:
-            print(f"== {path.name}", flush=True)
-            subprocess.run([str(VENV / "bin/python"), str(LAB / "campaign_signals.py"), str(path)], cwd=LAB,
-                           env=dict(os.environ, HOME="/root"), text=True)
+    part_a(servers, REPLICAS["A"] if wanted("A") else 1)
+    made = [m for m in configs(servers) if wanted(m[0], m[3], m[4])]
+    Path("/content/shard.json").write_text(json.dumps({
+        "shard": SHARD, "selectors": SEL, "keep_part_a": wanted("A"),
+        "runs": [path.stem for _, path, _, _, _ in made]}))
+    for part, path, cfg, _, _ in made:
+        print(f"== {path.name}", flush=True)
+        subprocess.run([str(VENV / "bin/python"), str(LAB / "campaign_signals.py"), str(path)], cwd=LAB,
+                       env=dict(os.environ, HOME="/root"), text=True)
     mask(b["gitea_token"])
-    (SET / "setup_log.json").write_text(json.dumps(LOG, indent=1).replace(b["gitea_token"], "<token>")
-                                        if len(b["gitea_token"]) > 10 else json.dumps(LOG, indent=1))
-    sh(f"cd {WORK} && tar -czf /content/policy-set.tgz results/14-third-party-policy")
-    print("done: /content/policy-set.tgz", flush=True)
+    log = json.dumps(LOG, indent=1)
+    if len(b["gitea_token"]) > 10:
+        log = log.replace(b["gitea_token"], "<token>")
+    (SET / f"setup_log-{SHARD}.json").write_text(log)
+    out = f"/content/policy-set-{SHARD}.tgz"
+    subprocess.run([sys.executable, str(WORK / "code/colab/policy_snapshot.py"), out], check=True)
+    print(f"done: {out}", flush=True)
 
 
 if __name__ == "__main__":
