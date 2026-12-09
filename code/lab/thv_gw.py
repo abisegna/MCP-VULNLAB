@@ -1,4 +1,6 @@
-"""ToolHive (thv run <URL>) in front of an HTTP MCP server, with a Cedar policy and the audit log on.
+"""ToolHive vMCP (thv vmcp serve, static backend) in front of an HTTP MCP server, with a Cedar policy and the
+audit log on. `thv run <URL>` needs a container runtime on Linux, so the static mode of vMCP is used
+(PROTOCOL.md, Part C; CHANGES.md).
 
 Same interface as agw.py: argv[1] is a JSON stage with cmd, env, log, mode (guardrail or none) and policy
 (tool, argument, allow_prefix). The gateway listens on LAB_PORT and its child on a free port.
@@ -16,7 +18,7 @@ CFG = json.loads(sys.argv[1]) if len(sys.argv) > 1 else {}
 BIN = os.environ.get("LAB_THV_BIN") or str(Path.home() / ".local" / "toolhive" / "thv")
 
 
-def cedar():
+def policies():
     rules = ["permit(principal, action, resource);"]
     policy = CFG.get("policy")
     if CFG.get("mode", "guardrail") == "guardrail" and policy:
@@ -24,14 +26,20 @@ def cedar():
         allowed = " || ".join(f'resource.{arg} like "{p}*"' for p in policy["allow_prefix"])
         rules.append(f'forbid(principal, action == Action::"call_tool", resource == Tool::"{policy["tool"]}") '
                      f'when {{ resource has {arg} && !({allowed}) }};')
-    return {"version": "1.0", "type": "cedarv1", "cedar": {"policies": rules, "entities_json": "[]"}}
+    return rules
+
+
+def config(upstream):
+    return {"name": "lab", "groupRef": "lab",
+            "backends": [{"name": "lab", "url": f"http://127.0.0.1:{upstream}/mcp", "transport": "streamable-http"}],
+            "incomingAuth": {"type": "anonymous", "authz": {"type": "cedar", "policies": policies()}},
+            "outgoingAuth": {"source": "inline", "default": {"type": "unauthenticated"}},
+            "aggregation": {"conflictResolution": "priority", "conflictResolutionConfig": {"priorityOrder": ["lab"]}}}
 
 
 def main():
     listen, upstream = int(os.environ["LAB_PORT"]), free_port()
     home = Path(tempfile.mkdtemp(prefix="thv-"))
-    authz = home / "authz.json"
-    authz.write_text(json.dumps(cedar()))
     child = subprocess.Popen(CFG["cmd"], env=dict(os.environ, **CFG.get("env", {}), LAB_TRANSPORT="http",
                                                   LAB_PORT=str(upstream)),
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -40,9 +48,10 @@ def main():
     env = dict(os.environ, HOME=str(home), XDG_CONFIG_HOME=str(home / "config"), XDG_STATE_HOME=str(home / "state"),
                XDG_DATA_HOME=str(home / "data"), TOOLHIVE_SKIP_UPDATE_CHECK="true",
                TOOLHIVE_USAGE_METRICS_ENABLED="false")
-    gateway = subprocess.Popen([BIN, "run", f"http://127.0.0.1:{upstream}/mcp", "--name", f"lab-{listen}",
-                                "--authz-config", str(authz), "--enable-audit", "--foreground",
-                                "--proxy-port", str(listen)], stdout=log, stderr=subprocess.STDOUT, env=env)
+    conf = home / "vmcp.yaml"
+    conf.write_text(json.dumps(config(upstream)))
+    gateway = subprocess.Popen([BIN, "vmcp", "serve", "--config", str(conf), "--enable-audit", "--host", "127.0.0.1",
+                                "--port", str(listen)], stdout=log, stderr=subprocess.STDOUT, env=env)
     try:
         gateway.wait()
     finally:
