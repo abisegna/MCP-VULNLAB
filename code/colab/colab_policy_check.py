@@ -82,7 +82,7 @@ def setup_base():
         sh(f"git clone --quiet {REPO} {WORK}")
     sh(f"git -C {WORK} checkout --quiet {REF}")
     LOG.append({"repo_commit": sh(f"git -C {WORK} rev-parse HEAD")})
-    sh("apt-get -qq update && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y git sqlite3 postgresql "
+    sh("(apt-get -qq update || true) && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y git sqlite3 postgresql "
        "mariadb-server golang-go > /tmp/apt.log 2>&1")
     if not (VENV / "bin/python").exists():
         sh("command -v uv >/dev/null || pip install --quiet uv")
