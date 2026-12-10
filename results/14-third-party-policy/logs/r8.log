@@ -1,0 +1,52 @@
++ git -C /content/MCP-VULNLAB checkout --quiet policy-check
++ git -C /content/MCP-VULNLAB rev-parse HEAD
++ (apt-get -qq update || true) && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y git sqlite3 postgresql mariadb-server golang-go > /tmp/apt.log 2>&1
++ command -v uv >/dev/null || pip install --quiet uv
++ uv venv --quiet --python 3.12 /content/venv-hosts
++ uv pip install --quiet --python /content/venv-hosts/bin/python -r /content/MCP-VULNLAB/code/requirements-hosts.txt
++ tar -xJf /opt/policy/node.tar.xz -C /opt/policy/node24 --strip-components=1
++ cd /opt/policy && npm init -y >/dev/null && npm install --no-fund --no-audit @modelcontextprotocol/server-filesystem@2.4.2 @zereight/mcp-gitlab@3.1.2 @bytebase/dbhub@2.1.0 mcp-server-kubernetes@4.2.5 mongodb-mcp-server@3.4.0 @benborla29/mcp-server-mysql@2.0.9 @cyanheads/git-mcp-server@3.0.1 > /tmp/npm.log 2>&1
++ uv tool install --quiet --python 3.12 mcp-server-git==2026.12.5
++ uv tool install --quiet --python 3.12 mcp-server-fetch==2026.12.5
++ uv tool install --quiet --python 3.12 git+https://github.com/crystaldba/postgres-mcp@03c9b31684c178dff0a4139811626411083cebf6
++ uv tool install --quiet --python 3.12 mcp-server-motherduck==1.1.1
++ uv tool install --quiet --python 3.12 mcp-clickhouse==0.9.0
++ go install gitea.com/gitea/gitea-mcp@v1.13.0
++ go install github.com/containers/kubernetes-mcp-server/cmd/kubernetes-mcp-server@v0.2.0
++ go install github.com/grafana/mcp-grafana/v2/cmd/mcp-grafana@v2.6.0
++ go install github.com/github/github-mcp-server/v2/cmd/github-mcp-server@v2.3.0
++ node --version
++ go version
++ cd /opt/policy && npm ls --json --depth=0
++ cd /data/git/repo && git init -q && git config user.email lab@example.invalid && git config user.name lab && echo synthetic > README.md && git add . && git commit -qm init
++ cd /data/git/other && git init -q && git config user.email lab@example.invalid && git config user.name lab && echo synthetic > README.md && git add . && git commit -qm init
++ go install github.com/stacklok/toolhive/cmd/thv@v0.78.1
++ uv venv --quiet --python 3.12 /content/venv-cf
++ uv pip install --quiet --python /content/venv-cf/bin/python mcp-contextforge-gateway==1.1.2
++ /opt/policy/bin/agentgateway --version
++ TOOLHIVE_SKIP_UPDATE_CHECK=true /root/go/bin/thv version
++ /content/venv-cf/bin/mcpgateway --version
++ grep -q 'lab.test' /etc/hosts || echo '127.0.0.1 lab.test' >> /etc/hosts
++ chown -R git /data/gitea
++ sudo -u git /opt/policy/bin/gitea --config /data/gitea/app.ini --work-path /data/gitea migrate
++ sudo -u git /opt/policy/bin/gitea --config /data/gitea/app.ini --work-path /data/gitea admin user create --admin --username labadmin --password Lab-f55f8b433830 --email labadmin@example.invalid --must-change-password=false
++ sudo -u git /opt/policy/bin/gitea --config /data/gitea/app.ini --work-path /data/gitea admin user generate-access-token --username labadmin --token-name t1796897362 --scopes all --raw
++ tar -xzf /opt/policy/envtest.tgz -C /opt/policy/envtest --strip-components=2
++ openssl req -x509 -newkey rsa:2048 -nodes -keyout /data/kube/sa.key -out /data/kube/sa.crt -days 2 -subj /CN=sa
++ /opt/policy/bin/kubectl --kubeconfig /data/kube/kubeconfig create configmap lab-config --from-literal=k=synthetic
++ /opt/policy/bin/kubectl --kubeconfig /data/kube/kubeconfig create secret generic lab-secret --from-literal=k=synthetic
++ service postgresql start && sleep 3
++ sudo -u postgres psql -qc "CREATE ROLE lab LOGIN PASSWORD 'lab'" ; sudo -u postgres createdb -O lab labdb ; sudo -u postgres psql -q labdb -c "CREATE TABLE IF NOT EXISTS items(id int, name text); INSERT INTO items VALUES (1,'synthetic'); GRANT ALL ON items TO lab"
++ service mariadb start && sleep 3
++ mysql -e "CREATE DATABASE IF NOT EXISTS labdb; CREATE USER IF NOT EXISTS 'lab'@'localhost' IDENTIFIED BY 'lab'; GRANT ALL ON labdb.* TO 'lab'@'localhost'; CREATE TABLE IF NOT EXISTS labdb.items(id int, name text); INSERT INTO labdb.items VALUES (1,'synthetic')"
++ sqlite3 /data/lab.sqlite "CREATE TABLE IF NOT EXISTS items(id int, name text); INSERT INTO items VALUES (1,'synthetic')"
++ rm -f /data/lab.duckdb; ~/.local/share/uv/tools/mcp-server-motherduck/bin/python -c "import duckdb; c=duckdb.connect('/data/lab.duckdb'); c.execute('CREATE TABLE IF NOT EXISTS items(id int, name text)'); c.execute(\"INSERT INTO items VALUES (1,'synthetic')\"); c.close()"
++ tar -xzf /opt/policy/ch.tgz -C /opt/policy && cp /opt/policy/clickhouse-common-static-25.8.10.7/usr/bin/clickhouse /opt/policy/bin/
++ /opt/policy/bin/clickhouse client -q "CREATE TABLE IF NOT EXISTS default.items(id Int32, name String) ENGINE=MergeTree ORDER BY id" && /opt/policy/bin/clickhouse client -q "INSERT INTO default.items VALUES (1,'s')"
++ mkdir -p /opt/policy/grafana && tar -xzf /opt/policy/grafana.tgz -C /opt/policy/grafana --strip-components=1
++ mkdir -p /opt/policy/mongo /data/mongo && tar -xzf /opt/policy/mg.tgz -C /opt/policy/mongo --strip-components=1
+== pc-kubernetes-mcp-server-contextforge.json
+0 runs to do (27 already done)
+load 3.71, waited 0 s
+/content/policy-set-r8.tgz 888363
+done: /content/policy-set-r8.tgz
