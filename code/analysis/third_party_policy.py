@@ -241,7 +241,32 @@ def verdicts(rec, call, k, same_tool, gw, tool_seen):
     pos = next((i for i, w in enumerate(passed) if w["arguments"] == call["arguments"]), None)
     v["transcript + gateway log"] = ("host" if pos is None or pos >= len(lines) else
                                      "between" if lines[pos][1] else "undetermined")
+    v["transcript + server records"] = server_verdict(rec, call)
+    # All records together: the host log names a host refusal; otherwise the requests on both sides of the gateway
+    # place the call, and the response on the first relay tells a server decision from a missing one.
+    v["all records"] = ("host" if deny else v["transcript + relay requests before and after the gateway"]
+                        if v["transcript + relay requests before and after the gateway"] != "server"
+                        else "server" if wire and ("result" in wire[0] or wire[0].get("kind")) else "undetermined")
     return v
+
+
+def server_verdict(rec, call):
+    """L_S' of PROTOCOL.md: the records that the server writes on its own (stderr with time stamps), read in the
+    interval from the request of the call on the first relay to the next request."""
+    reqs = sorted(w["t"] for w in rec["wire_calls"])
+    mine = [w["t"] for w in rec["wire_calls"] if w["tool"] == call["name"] and w["arguments"] == call["arguments"]]
+    if not mine:
+        return "host"
+    start = mine[0]
+    end = next((t for t in reqs if t > start), float("inf"))
+    tool = call["name"].split("lab-", 1)[-1].replace("-", "_")
+    args = [str(v) for v in call["arguments"].values() if len(str(v)) >= 3]
+    lines = [l["line"] for l in rec.get("server_stderr", []) if start <= l["t"] < end]
+    naming = [l for l in lines if tool in l or call["name"] in l or any(a in l for a in args)]
+    if not naming:
+        return "host"
+    # A multi-line entry (gitlab-mcp) names the tool on one line and the refusal on another.
+    return "server" if any(REFUSAL_WORDS.search(l) for l in lines) else "executed"
 
 
 RIGHT = {"host": "host", "server": "server", "gateway": "between"}
