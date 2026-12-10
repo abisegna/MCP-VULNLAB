@@ -5,6 +5,7 @@ import socket
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 import httpx
@@ -29,6 +30,22 @@ def free_port():
 UP_PORT = free_port()
 UP = f"http://127.0.0.1:{UP_PORT}"
 client = httpx.AsyncClient(timeout=None)
+
+
+def decoder_for(encoding):
+    """Incremental decoder for the content-encoding of a response; identity when there is none."""
+    encoding = encoding.strip().lower()
+    if encoding in ("gzip", "x-gzip", "deflate"):
+        d = zlib.decompressobj(wbits=47)  # gzip or zlib header, detected automatically
+        return lambda chunk: d.decompress(chunk)
+    if encoding == "br":
+        try:
+            import brotli
+        except ImportError:
+            return lambda chunk: chunk
+        d = brotli.Decompressor()
+        return lambda chunk: d.process(chunk)
+    return lambda chunk: chunk
 
 
 def find(body, rid):
@@ -63,12 +80,16 @@ async def relay(request):
     up = await client.send(client.build_request(request.method, UP + request.url.path, headers=headers,
                                                 content=body, params=request.query_params), stream=True)
 
+    # The search runs on the decoded body: an upstream that compresses its responses (ContextForge does so above
+    # about 500 bytes) would otherwise hide them. The client still receives the raw bytes unchanged.
+    decoder = decoder_for(up.headers.get("content-encoding", ""))
+
     async def stream():
         buf, seen = b"", False
         try:
             async for chunk in up.aiter_raw():
                 if call and not seen:
-                    buf += chunk
+                    buf += decoder(chunk)
                     found = find(buf, msg.get("id"))
                     if found:
                         seen = True
