@@ -1,6 +1,6 @@
 # MCP-VulnLab
 
-Code and data of *Which Records Identify the Refuser? Testing Refusal Attribution in MCP Agents*.
+Code and data of *Who Stopped the Attack? An Empirical Study of Refusal Attribution in Security Testing of MCP Agents*.
 
 ![Records of each run](docs/screenshots/02-records-of-a-run.svg)
 
